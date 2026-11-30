@@ -33,7 +33,7 @@ At the start of every session read CLAUDE.md, docs/ROADMAP.md, docs/DESIGN.md, d
   `prisma migrate dev` does **not** regenerate the client in v7; `npm run db:migrate` and `npm run dev` do it (D-135).
 - Better Auth 1.7 (username plugin, argon2id via `@node-rs/argon2`, DB sessions, rate limiting).
 - Tailwind CSS 4.3, CSS-first config in `src/app/globals.css`; tokens in `src/styles/tokens.css`.
-- Radix primitives via the `radix-ui` package, Lucide icons, Zod 4, Vitest 5, Playwright.
+- Radix primitives via the `radix-ui` package, Lucide icons, Zod 4, Vitest 5.
 - npm (not pnpm: pnpm is not installed on the dev machine; D-002).
 
 ## Commands

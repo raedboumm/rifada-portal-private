@@ -106,9 +106,7 @@ After=network.target mysql.service
 User=rifada
 WorkingDirectory=/opt/rifada/app
 Environment=NODE_ENV=production
-Environment=PORT=3000
-Environment=HOSTNAME=127.0.0.1
-ExecStart=/usr/bin/npm run start
+ExecStart=/usr/bin/npm run start -- -H 127.0.0.1 -p 3000
 Restart=on-failure
 NoNewPrivileges=true
 ProtectSystem=full
@@ -123,7 +121,8 @@ sudo systemctl daemon-reload && sudo systemctl enable --now rifada
 journalctl -u rifada -f    # logs
 ```
 
-`HOSTNAME=127.0.0.1` keeps port 3000 off the network; only Caddy reaches it.
+`-H 127.0.0.1` keeps port 3000 off the network; only Caddy reaches it. Check with
+`ss -ltnp | grep 3000`: it must show `127.0.0.1:3000`, not `0.0.0.0` or `*`.
 
 ## 8. Reverse proxy (Caddy)
 
