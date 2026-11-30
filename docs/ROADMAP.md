@@ -37,10 +37,10 @@ Never start a phase that has not been approved.
 | Question (brief §12) | Approved answer |
 |---|---|
 | Authentication and sessions | Better Auth (username plugin, DB sessions, argon2id, rate limiting). |
-| File storage | Local disk (Docker volume) behind a `StorageService` interface; files served only through authorized route handlers. |
+| File storage | Local disk (`STORAGE_DIR`) behind a `StorageService` interface; files served only through authorized route handlers. |
 | PDF generation | Server-side Playwright Chromium rendering of dedicated print routes. |
-| Deployment target | Local development only for now (`docker compose`); production hosting decided later. |
-| Stack | Next.js App Router, TypeScript strict, Tailwind CSS, PostgreSQL, Prisma, Docker Compose; versions in DECISIONS.md D-001. |
+| Deployment target | Bare-metal Linux server, no containers (D-157, docs/DEPLOYMENT.md). |
+| Stack | Next.js App Router, TypeScript strict, Tailwind CSS, MySQL 8.4 (D-157), Prisma; versions in DECISIONS.md D-001. |
 | Database schema | Approved with the changes listed below (see `prisma/schema.prisma`). |
 
 ## Approved changes to the plan
@@ -293,7 +293,7 @@ Kept current by every phase. None of these blocks development; all must be settl
 | Association storage quota | `uploads.associationQuotaMb` defaults to 2 GB as a placeholder; the real number is to be agreed. |
 | Email and SMS delivery | Stub interfaces only (the development email service logs to the console). |
 | Nafath sign-in | Mock provider only (D-004); real integration needed. |
-| Production hosting | Not decided; local `docker compose` only. |
+| Production hosting | Bare metal, single Node process behind Caddy (D-157). |
 | Security review | The Presidency's IT security review has not taken place. |
 | Templates | Real templates from the Presidency have not been uploaded. |
 | Initiative wording | The ten wording slips in initiative names (`docs/COPY-REVIEW.md`) await the owner's correction. |

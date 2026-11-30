@@ -5,13 +5,13 @@
 // if the demo associations already exist. Run with `npm run db:seed:demo-data`.
 
 import "dotenv/config";
-import { PrismaPg } from "@prisma/adapter-pg";
+import { PrismaMariaDb } from "@prisma/adapter-mariadb";
 import { PrismaClient, type Role } from "../../src/generated/prisma/client";
 import { hijriYear } from "../../src/lib/format";
 import { formatReference } from "../../src/lib/requests";
 import { createUserWithPassword } from "../../src/server/auth/users";
 
-const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL! }) });
+const db = new PrismaClient({ adapter: new PrismaMariaDb(process.env.DATABASE_URL!) });
 
 const DAY = 24 * 60 * 60 * 1000;
 const daysAgo = (n: number) => new Date(Date.now() - n * DAY);
@@ -85,10 +85,10 @@ async function main() {
     let referenceNo: string | null = null;
     if (submitted) {
       const year = hijriYear(submitted);
-      const rows = await db.$queryRaw<{ lastSeq: number }[]>`
-        INSERT INTO "reference_counters" ("hijriYear", "lastSeq") VALUES (${year}, 1)
-        ON CONFLICT ("hijriYear") DO UPDATE SET "lastSeq" = "reference_counters"."lastSeq" + 1
-        RETURNING "lastSeq"`;
+      await db.$executeRaw`
+        INSERT INTO reference_counters (hijriYear, lastSeq) VALUES (${year}, 1)
+        ON DUPLICATE KEY UPDATE lastSeq = lastSeq + 1`;
+      const rows = await db.$queryRaw<{ lastSeq: number }[]>`SELECT lastSeq FROM reference_counters WHERE hijriYear = ${year}`;
       referenceNo = formatReference(year, Number(rows[0].lastSeq));
     }
 

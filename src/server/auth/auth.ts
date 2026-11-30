@@ -11,7 +11,7 @@ import { PASSWORD_MIN_LENGTH, hashPassword, verifyPassword } from "./password";
 
 export const auth = betterAuth({
   appName: brand.unitShortName,
-  database: prismaAdapter(db, { provider: "postgresql" }),
+  database: prismaAdapter(db, { provider: "mysql" }),
   // Profile and account self-service is handled by Rifada's own audited actions.
   disabledPaths: [
     "/sign-up/email",

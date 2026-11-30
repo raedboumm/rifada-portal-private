@@ -2,11 +2,11 @@
 // rest of the baseline seed. Run with `npm run db:seed:descriptions`.
 
 import "dotenv/config";
-import { PrismaPg } from "@prisma/adapter-pg";
+import { PrismaMariaDb } from "@prisma/adapter-mariadb";
 import { PrismaClient } from "../../src/generated/prisma/client";
 import { seedTaxonomyDescriptions } from "./taxonomy-descriptions";
 
-const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL! }) });
+const db = new PrismaClient({ adapter: new PrismaMariaDb(process.env.DATABASE_URL!) });
 
 seedTaxonomyDescriptions(db)
   .then(({ filled }) => console.log(`taxonomy descriptions: ${filled} filled`))

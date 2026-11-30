@@ -28,10 +28,11 @@ export const BLOCKED_MESSAGE = "لم يُقدَّم الطلب لأن بعض ا�
 /** Next PRH-<hijriYear>-<seq>: one atomic upsert on the year's counter row. */
 export async function nextReference(tx: Tx, now: Date): Promise<string> {
   const year = hijriYear(now);
-  const rows = await tx.$queryRaw<{ lastSeq: number }[]>`
-    INSERT INTO "reference_counters" ("hijriYear", "lastSeq") VALUES (${year}, 1)
-    ON CONFLICT ("hijriYear") DO UPDATE SET "lastSeq" = "reference_counters"."lastSeq" + 1
-    RETURNING "lastSeq"`;
+  await tx.$executeRaw`
+    INSERT INTO reference_counters (hijriYear, lastSeq) VALUES (${year}, 1)
+    ON DUPLICATE KEY UPDATE lastSeq = lastSeq + 1`;
+  // The upsert holds the row lock until commit, so this reads our own number.
+  const rows = await tx.$queryRaw<{ lastSeq: number }[]>`SELECT lastSeq FROM reference_counters WHERE hijriYear = ${year}`;
   return formatReference(year, Number(rows[0].lastSeq));
 }
 

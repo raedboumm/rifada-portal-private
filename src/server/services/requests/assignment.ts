@@ -4,7 +4,7 @@ import { requestsPhrase } from "@/lib/format";
 import { reasonSchema } from "@/lib/validation/requests";
 import type { Actor } from "@/server/authz/scope";
 import { db } from "@/server/db";
-import { assertCan, refuse, type Result } from "@/server/services/admin/common";
+import { assertCan, lockName, refuse, type Result } from "@/server/services/admin/common";
 import { audit } from "@/server/services/audit";
 import { notify } from "@/server/services/notifications";
 import { getSetting } from "@/server/settings/read";
@@ -15,8 +15,6 @@ import { activeManagerIds, requestRef, statusIds, type Client, type Tx } from ".
 // ties go to the one assigned least recently, then by username. With no supervisor available the
 // request stays unassigned and the unit managers are notified. The unit manager reassigns open
 // requests at any time with a reason, recorded in AssignmentHistory.
-
-const LOCK_NAMESPACE = 72_026;
 
 export const bulkLimitMessage = (max: number) => `الحد الأقصى للإجراء الجماعي ${requestsPhrase(max)}؛ قلّل التحديد.`;
 
@@ -49,7 +47,7 @@ export async function rankedSupervisors(client: Client, trackId: string | null):
 
 /** Serialises assignments per track so two simultaneous submissions see each other's load. */
 async function lockTrack(tx: Tx, trackId: string | null) {
-  await tx.$executeRaw`SELECT pg_advisory_xact_lock(${LOCK_NAMESPACE}::int, hashtext(${trackId ?? ""}))`;
+  await lockName(tx, `track:${trackId ?? ""}`);
 }
 
 async function isActiveSupervisorOf(client: Client, userId: string, trackId: string | null): Promise<boolean> {

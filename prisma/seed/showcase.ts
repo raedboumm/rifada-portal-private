@@ -8,7 +8,7 @@
 // Run with `CONFIRM_SHOWCASE_RESET=yes npm run db:seed:showcase`.
 
 import "dotenv/config";
-import { PrismaPg } from "@prisma/adapter-pg";
+import { PrismaMariaDb } from "@prisma/adapter-mariadb";
 import { PrismaClient, type Prisma } from "../../src/generated/prisma/client";
 import { REVIEW_CRITERIA } from "../../src/config/review-criteria";
 import { formatReference, requestHref, RECOMMENDATION_LABELS, RECOMMENDATION_VALUES, type Decision } from "../../src/lib/requests";
@@ -16,7 +16,7 @@ import { hijriYear } from "../../src/lib/format";
 import { addWorkingDays } from "../../src/lib/working-days";
 import { contentDigest, createSeal, evaluationDigest, openSeal } from "../../src/server/seal/seal";
 
-const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL! }) });
+const db = new PrismaClient({ adapter: new PrismaMariaDb(process.env.DATABASE_URL!) });
 
 const SLA_WORKING_DAYS = 3;
 const DAY = 86_400_000;
@@ -451,7 +451,7 @@ async function main() {
       };
       await tx.referenceCounter.deleteMany();
       await tx.sealCounter.deleteMany();
-      await tx.$executeRaw`UPDATE "associations" SET "licenseNumber" = REPLACE("licenseNumber", 'DEMO-', '40') WHERE "licenseNumber" LIKE 'DEMO-%'`;
+      await tx.$executeRaw`UPDATE associations SET licenseNumber = REPLACE(licenseNumber, 'DEMO-', '40') WHERE licenseNumber LIKE 'DEMO-%'`;
       await tx.auditLog.create({ data: { actorId: null, action: "demo.showcase_reset", entityType: "System", after: { ...removed, created: SPECS.length } } });
 
       let seq = 0;

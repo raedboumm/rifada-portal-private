@@ -3,8 +3,8 @@ import { subscribeUser, type SignalKind } from "@/server/realtime";
 import { bellView } from "@/server/services/notifications";
 
 // Live notifications for the signed-in user as Server-Sent Events (D-111): a snapshot on connect,
-// then an update after each change to their notifications. One shared database listener serves
-// every stream (src/server/realtime.ts); bursts are coalesced, and a heartbeat keeps proxies open.
+// then an update after each change to their notifications. Signals travel in memory
+// (src/server/realtime.ts); bursts are coalesced, and a heartbeat keeps proxies open.
 
 const HEARTBEAT_MS = 25_000;
 const COALESCE_MS = 300;

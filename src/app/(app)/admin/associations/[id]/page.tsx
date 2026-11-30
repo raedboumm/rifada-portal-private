@@ -95,7 +95,7 @@ export default async function AdminAssociationPage({ params }: PageProps<"/admin
                   <div className="sm:col-span-2">
                     <dt className="text-xs text-ink-subtle">أماكن تقديم الخدمة</dt>
                     <dd className="mt-1 flex flex-wrap gap-1.5">
-                      {placeLabels(registration.serviceSite, registration.servicePlaces).map((p) => (
+                      {placeLabels(registration.serviceSite, registration.servicePlaces as string[]).map((p) => (
                         <span key={p} className="rounded-md border border-line bg-surface-muted px-2 py-0.5 text-sm text-ink">
                           {p}
                         </span>

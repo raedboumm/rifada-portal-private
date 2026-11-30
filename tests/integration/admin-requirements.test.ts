@@ -44,7 +44,7 @@ beforeEach(async () => {
 describe("attachment types", () => {
   it("are seeded once with the five defaults (create-only)", async () => {
     expect(tax.types.map((t) => t.key)).toEqual(["execution_timeline", "program_plan", "request_letter", "supporting_documents", "trainer_cvs"]);
-    expect(tax.types.every((t) => !t.allowedMimeGroups.includes("video"))).toBe(true);
+    expect(tax.types.every((t) => !(t.allowedMimeGroups as string[]).includes("video"))).toBe(true);
   });
 
   it("keep keys unique and immutable; archive instead of delete; archived types are not offered", async () => {

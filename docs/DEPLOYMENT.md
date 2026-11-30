@@ -1,8 +1,8 @@
 # Deployment guide (for DevOps)
 
-This guide covers running the supervision portal in production. The app is a single Next.js 16
-server with a PostgreSQL 16 database and a local folder for uploaded files. It must sit behind a
-TLS reverse proxy (Caddy is assumed below).
+This guide covers running the supervision portal in production on a bare-metal Linux server (no
+containers). The app is a single Next.js 16 server process with a MySQL 8.4 database and a local
+folder for uploaded files. It must sit behind a TLS reverse proxy (Caddy is assumed below).
 
 Read this whole page before the first deployment. The section «Before go-live» lists things that are
 not finished yet.
@@ -11,66 +11,125 @@ not finished yet.
 
 | Part | Notes |
 |---|---|
-| App image | Built from the `Dockerfile` in this repo. Runs as the unprivileged `node` user (uid 1000) on port 3000. Applies pending database migrations on start (`prisma migrate deploy`), then runs `next start`. |
-| PostgreSQL 16 | Any managed or self-hosted instance. `docker-compose.yml` has a `db` service you can use. |
-| File storage | One persistent folder mounted at `STORAGE_DIR` (default `/app/storage`). It holds every uploaded attachment, template and image. **It must be writable by uid 1000.** |
+| App | This repository, built on the server with Node.js and run with `npm run start` (Next.js, port 3000) under systemd as an unprivileged user. |
+| MySQL 8.4 LTS | Any self-hosted or managed instance. MySQL 8.0.13+ works; MariaDB is not tested. |
+| File storage | One persistent folder at `STORAGE_DIR`. It holds every uploaded attachment, template and image. **It must be writable by the app's user.** |
 | Reverse proxy | Caddy (or similar) terminating TLS and forwarding to `127.0.0.1:3000`. |
 
-Run **one** app instance. Rate limits are kept in memory, so several instances would each have
-their own limits. Move them to a shared store before you scale out.
+Run **one** app process (no cluster mode, no second server). Rate limits and live notifications are
+kept in memory, so several processes would each have their own. Move them to a shared store before
+you scale out.
 
-## 2. Build the image from a clean checkout
+## 2. Server prerequisites
 
-Build from a fresh `git clone` of `main` on the build machine or in CI, never from a developer's
-working copy. `.dockerignore` keeps `.env*` files and private material out of the build, and a clean
-clone makes sure no stray local files end up in the image either.
+- Linux (Ubuntu 24.04 LTS or similar), x86-64 or arm64.
+- **Node.js 24.11 or newer** (from nodejs.org or NodeSource; `node -v` to check) with npm.
+- **MySQL 8.4** server, or network access to one.
+- **Caddy** for TLS.
+- `git` to fetch the code.
 
-```bash
-git clone <repo-url> rifada-portal && cd rifada-portal
-docker build --pull -t rifada-portal:<version> .
+## 3. Database
+
+Create the database with the `utf8mb4` character set (Arabic text needs it) and a dedicated user.
+Use a letters-and-digits password (`openssl rand -hex 24`): characters such as `@ / : #` break the URL.
+
+```sql
+CREATE DATABASE rifada CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
+CREATE USER 'rifada'@'localhost' IDENTIFIED BY '<password>';
+GRANT ALL PRIVILEGES ON rifada.* TO 'rifada'@'localhost';
 ```
 
-`--pull` fetches the current `node:24-bookworm-slim` base so OS and OpenSSL security updates are
-included. For reproducible builds, pin the base image by digest (`FROM node:24-bookworm-slim@sha256:…`)
-and update the pin with Renovate or Dependabot.
+Searches rely on the default case-insensitive collation (`utf8mb4_0900_ai_ci`); do not change it.
+Keep MySQL on `127.0.0.1` or a private network.
 
-## 3. Environment variables
+## 4. Environment variables
 
-Create the production `.env` on the server only. **Generate every secret fresh for production. Never
-reuse a value from a developer machine, from `.env.example`, or from any earlier image.**
+Create the production `.env` in the app folder on the server only (`chmod 600`, owned by the app
+user). **Generate every secret fresh for production. Never reuse a value from a developer machine
+or from `.env.example`.**
 
 | Variable | Value |
 |---|---|
-| `DATABASE_URL` | `postgresql://<user>:<password>@<host>:5432/rifada`. Use a letters-and-digits password (`openssl rand -hex 24`): characters such as `@ / : #` break the URL. Keep the database on a private network; for a database on another host add `?sslmode=require`. |
+| `DATABASE_URL` | `mysql://rifada:<password>@127.0.0.1:3306/rifada`. For a database on another host, add TLS options to the URL (for example `?ssl=true`). |
 | `BETTER_AUTH_SECRET` | A long random string: `openssl rand -base64 48` |
 | `BETTER_AUTH_URL` | The public URL, **must start with `https://`** (for example `https://portal.example.gov.sa`). Session cookies are marked `Secure` only when this is https. |
 | `SEAL_PRIVATE_KEY` | Ed25519 key for electronic seals: `npm run seal:keygen` (run it on a trusted machine and paste the output). **Back it up safely.** Losing or replacing it makes every sealed document fail verification. |
-| `STORAGE_DIR` | `/app/storage` (the mounted volume) |
-| `NODE_ENV` | `production` (already set in the image) |
+| `STORAGE_DIR` | An absolute path, for example `/var/lib/rifada/storage` |
+| `NODE_ENV` | `production` (set in the systemd unit below) |
 | `TRUSTED_PROXY_HOPS` | `0` with one Caddy in front. Add 1 for each extra proxy or load balancer in front of Caddy. |
 | `SEED_ADMIN_USERNAME`, `SEED_ADMIN_PASSWORD`, `SEED_ADMIN_NAME` | Only needed once, for the first seed (step 6). Remove them from the server's `.env` afterwards. |
 
 Do **not** set `DEV_USERS_PASSWORD` or `TEST_DATABASE_URL` in production.
 
-Recommendations:
-- Give the app a database role that can only read and write the app's tables. Run migrations with
-  the owner role. Today the image runs migrations itself on start, so until that is split into a
-  separate step the app role needs to own the schema.
-- `docker-compose.yml` passes the server's whole `.env` into the app container, so the production
-  `.env` should hold only the variables above (plus `POSTGRES_*` for the bundled `db` service).
-- Running migrations as a separate one-off job, and adding a container health check, are
-  recommended before go-live.
+## 5. Install and build
 
-## 4. Reverse proxy (Caddy)
+As the app user (for example `rifada`), from a fresh clone of `main`:
 
-The app must be reachable **only** through the proxy. `docker-compose.yml` binds the app to
-`127.0.0.1:3000` for this reason. If you use another layout, make sure port 3000 is not reachable
-from outside, including through Docker's own port publishing, which bypasses host firewalls such as
-`ufw`.
+```bash
+sudo useradd --system --create-home --shell /usr/sbin/nologin rifada
+sudo mkdir -p /opt/rifada /var/lib/rifada/storage && sudo chown rifada:rifada /opt/rifada /var/lib/rifada/storage
+sudo -u rifada git clone <repo-url> /opt/rifada/app
+cd /opt/rifada/app
+# write .env here (step 4)
+sudo -u rifada npm ci                     # also generates the Prisma client
+sudo -u rifada npx prisma migrate deploy  # creates or updates the tables
+sudo -u rifada npm run build
+```
+
+## 6. First start only: reference data and the first super admin
+
+Run the baseline seed **once**, against the production database:
+
+```bash
+sudo -u rifada npm run db:seed
+```
+
+This loads the taxonomy, statuses and attachment types, and creates the first super admin from
+`SEED_ADMIN_*`. That account must choose a new password at first login. Then remove `SEED_ADMIN_*`
+from the server's `.env`.
+
+**Never run these against production:** `db:seed:dev-users`, `db:seed:dev-templates`,
+`db:seed:showcase`, `db:seed:rich-demo` (demo data; each refuses `NODE_ENV=production`) and
+**`db:reset`, which drops the whole database** and has no production guard of its own.
+(`db:seed:descriptions` only fills empty programme descriptions and is safe.)
+
+## 7. Run as a service (systemd)
+
+`/etc/systemd/system/rifada.service`:
+
+```ini
+[Unit]
+Description=Supervision portal
+After=network.target mysql.service
+
+[Service]
+User=rifada
+WorkingDirectory=/opt/rifada/app
+Environment=NODE_ENV=production
+Environment=PORT=3000
+Environment=HOSTNAME=127.0.0.1
+ExecStart=/usr/bin/npm run start
+Restart=on-failure
+NoNewPrivileges=true
+ProtectSystem=full
+ReadWritePaths=/var/lib/rifada/storage
+
+[Install]
+WantedBy=multi-user.target
+```
+
+```bash
+sudo systemctl daemon-reload && sudo systemctl enable --now rifada
+journalctl -u rifada -f    # logs
+```
+
+`HOSTNAME=127.0.0.1` keeps port 3000 off the network; only Caddy reaches it.
+
+## 8. Reverse proxy (Caddy)
 
 Caddy must **replace** any `X-Forwarded-For` header the client sends with the real client address.
 Login and upload rate limits and the audit log rely on it. Caddy does this by default as long as
-`trusted_proxies` is **not** set. Example:
+`trusted_proxies` is **not** set. Example `/etc/caddy/Caddyfile`:
 
 ```caddy
 portal.example.gov.sa {
@@ -86,55 +145,40 @@ portal.example.gov.sa {
 }
 ```
 
-The app already sends HSTS, `X-Frame-Options`, `nosniff` and `Referrer-Policy` headers.
+The app already sends HSTS, `X-Frame-Options`, `nosniff` and `Referrer-Policy` headers. Open only
+ports 80 and 443 in the firewall.
 
-## 5. Start with Docker Compose (one host)
+## 9. Updates
 
-```bash
-# .env next to docker-compose.yml, filled in as in step 3, plus POSTGRES_USER / POSTGRES_PASSWORD / POSTGRES_DB for the db service
-mkdir -p storage && sudo chown 1000:1000 storage
-docker compose --profile app up -d --build
-```
-
-The app container applies database migrations every time it starts.
-
-## 6. First start only: reference data and the first super admin
-
-Run the baseline seed **once**, against the production database:
+Back up the database first, then:
 
 ```bash
-docker compose run --rm app npx prisma db seed
+cd /opt/rifada/app
+sudo -u rifada git pull
+sudo -u rifada npm ci
+sudo -u rifada npx prisma migrate deploy
+sudo -u rifada npm run build
+sudo systemctl restart rifada
 ```
 
-This loads the taxonomy, statuses and attachment types, and creates the first super admin from
-`SEED_ADMIN_*`. That account must choose a new password at first login. Then remove `SEED_ADMIN_*`
-from the server's `.env`.
-
-**Never run these against production:** `db:seed:dev-users`, `db:seed:dev-templates`,
-`db:seed:showcase`, `db:seed:rich-demo` (demo data; each refuses `NODE_ENV=production`) and
-**`db:reset`, which drops the whole database** and has no production guard of its own.
-(`db:seed:descriptions` only fills empty programme descriptions and is safe.)
-
-## 7. Backups
+## 10. Backups
 
 Back up all three together, on a schedule, and test a restore:
-1. The PostgreSQL database.
+1. The MySQL database (`mysqldump --single-transaction --routines rifada`).
 2. The `STORAGE_DIR` folder (the database only holds keys pointing into it).
 3. The production `.env`, above all `SEAL_PRIVATE_KEY` and `BETTER_AUTH_SECRET`. Keep it in a
    secrets vault, not next to the database backup.
 
-## 8. Operations
+## 11. Operations
 
 - **Health check:** `GET /` returns 200 when the app is up.
-- **Logs:** the app logs to stdout and stderr.
+- **Logs:** `journalctl -u rifada`.
 - **Locked-out user:** a super admin can reset passwords from the admin screens. As a last resort,
-  run `docker compose run --rm app npm run user:reset-password -- <username>` on the server. It prints
-  a one-time temporary password and ends that user's sessions. Do not run it where the terminal
+  run `sudo -u rifada npm run user:reset-password -- <username>` in the app folder. It prints a
+  one-time temporary password and ends that user's sessions. Do not run it where the terminal
   output is recorded.
-- **Updates:** build a new image from `main`, then `docker compose --profile app up -d`. Migrations
-  run on start, so back up the database first.
 
-## 9. Before go-live (not finished yet)
+## 12. Before go-live (not finished yet)
 
 Agree these with the project owner. They are known gaps, not deployment mistakes:
 
@@ -147,7 +191,7 @@ Agree these with the project owner. They are known gaps, not deployment mistakes
    real integration has not been built.
 4. **Content-Security-Policy is report-only.** It is sent as `Content-Security-Policy-Report-Only`
    and should be enforced once a nonce or hash policy has been tested.
-5. **Single instance only** (in-memory rate limits; see section 1).
+5. **Single process only** (in-memory rate limits and notification signals; see section 1).
 6. **Independent security test.** An internal code review was done on 2026-11-29 and its findings
    were fixed. An independent penetration test before go-live is still recommended.
 

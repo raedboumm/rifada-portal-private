@@ -53,7 +53,7 @@ export async function transitionAllowed(client: Client, fromId: string, toId: st
     select: { allowedRoles: true, isAutomatic: true },
   });
   if (!t) return false;
-  return by === "system" ? t.isAutomatic : canTriggerTransition(t, by);
+  return by === "system" ? t.isAutomatic : canTriggerTransition({ ...t, allowedRoles: t.allowedRoles as Role[] }, by);
 }
 
 export const LIFECYCLE_BLOCKED = "دورة حياة الطلب لا تسمح بهذا الإجراء حاليًا؛ تواصل مع إدارة المنصة.";
@@ -106,7 +106,7 @@ export async function liveRequirements(client: Client, initiativeIds: string[]):
       options: Array.isArray(r.options) ? (r.options as string[]) : [],
       isRequired: r.isRequired,
       sortOrder: r.sortOrder,
-      attachmentType: r.attachmentType ? { key: r.attachmentType.key, name: r.attachmentType.name, groups: r.attachmentType.allowedMimeGroups } : null,
+      attachmentType: r.attachmentType ? { key: r.attachmentType.key, name: r.attachmentType.name, groups: r.attachmentType.allowedMimeGroups as string[] } : null,
     });
   }
   return [...specs.values()];

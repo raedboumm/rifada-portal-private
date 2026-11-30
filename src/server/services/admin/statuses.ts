@@ -39,7 +39,7 @@ async function readLifecycle(client: Tx | typeof db) {
         toStatusId: t.toStatusId,
         fromKey: t.fromStatus.key,
         toKey: t.toStatus.key,
-        allowedRoles: t.allowedRoles,
+        allowedRoles: t.allowedRoles as Role[],
         isAutomatic: t.isAutomatic,
       })),
   };
@@ -152,7 +152,7 @@ export async function createTransition(actor: Actor, raw: TransitionInput): Prom
         action: "transition.created",
         entityType: "StatusTransition",
         entityId: created.id,
-        after: transitionSnapshot({ fromKey: created.fromStatus.key, toKey: created.toStatus.key, allowedRoles: created.allowedRoles, isAutomatic: created.isAutomatic }),
+        after: transitionSnapshot({ fromKey: created.fromStatus.key, toKey: created.toStatus.key, allowedRoles: created.allowedRoles as Role[], isAutomatic: created.isAutomatic }),
       },
       tx,
     );
@@ -171,8 +171,8 @@ export async function updateTransition(actor: Actor, id: string, raw: Pick<Trans
     const check = await checkedLifecycle(tx, (list) => list.map((t) => (t.id === id ? { ...t, allowedRoles: input.roles, isAutomatic: input.isAutomatic } : t)));
     if (!check.ok) return check;
     const updated = await tx.statusTransition.update({ where: { id }, data: { allowedRoles: input.roles, isAutomatic: input.isAutomatic } });
-    const before = transitionSnapshot({ fromKey: current.fromStatus.key, toKey: current.toStatus.key, allowedRoles: current.allowedRoles, isAutomatic: current.isAutomatic });
-    const after = transitionSnapshot({ fromKey: current.fromStatus.key, toKey: current.toStatus.key, allowedRoles: updated.allowedRoles, isAutomatic: updated.isAutomatic });
+    const before = transitionSnapshot({ fromKey: current.fromStatus.key, toKey: current.toStatus.key, allowedRoles: current.allowedRoles as Role[], isAutomatic: current.isAutomatic });
+    const after = transitionSnapshot({ fromKey: current.fromStatus.key, toKey: current.toStatus.key, allowedRoles: updated.allowedRoles as Role[], isAutomatic: updated.isAutomatic });
     if (JSON.stringify(before) !== JSON.stringify(after)) {
       await audit({ actorId: actor.id, action: "transition.updated", entityType: "StatusTransition", entityId: id, before, after }, tx);
     }
@@ -199,7 +199,7 @@ export async function removeTransition(actor: Actor, id: string): Promise<Result
         action: "transition.removed",
         entityType: "StatusTransition",
         entityId: id,
-        before: transitionSnapshot({ fromKey: current.fromStatus.key, toKey: current.toStatus.key, allowedRoles: current.allowedRoles, isAutomatic: current.isAutomatic }),
+        before: transitionSnapshot({ fromKey: current.fromStatus.key, toKey: current.toStatus.key, allowedRoles: current.allowedRoles as Role[], isAutomatic: current.isAutomatic }),
       },
       tx,
     );

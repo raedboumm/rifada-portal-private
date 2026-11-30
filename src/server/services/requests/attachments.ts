@@ -198,7 +198,7 @@ export async function addAttachmentVersion(actor: Actor, requestId: string, atta
   const meta = await peekUpload(actor.id, uploadId, uploadContext(requestId));
   if (!meta) return fieldRefusal("file", NOT_USABLE);
   const at = attachment.attachmentType;
-  const typeProblem = await checkStagedType(meta, { attachmentType: at ? { key: at.key, name: at.name, groups: at.allowedMimeGroups } : null });
+  const typeProblem = await checkStagedType(meta, { attachmentType: at ? { key: at.key, name: at.name, groups: at.allowedMimeGroups as string[] } : null });
   if (typeProblem) return fieldRefusal("file", typeProblem);
   const quota = await quotaRefusal(associationId, meta.size);
   if (quota) return fieldRefusal("file", quota);

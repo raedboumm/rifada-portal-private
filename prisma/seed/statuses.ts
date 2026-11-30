@@ -29,7 +29,7 @@ export async function seedStatuses(db: Pick<PrismaClient, "requestStatus" | "sta
     // have no roles, so an admin's later edit is never overwritten.
     if (isAutomatic) {
       await db.statusTransition.updateMany({
-        where: { fromStatusId, toStatusId, isAutomatic: false, allowedRoles: { isEmpty: true } },
+        where: { fromStatusId, toStatusId, isAutomatic: false, allowedRoles: { equals: [] } },
         data: { isAutomatic: true },
       });
     }

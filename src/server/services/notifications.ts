@@ -59,7 +59,7 @@ export async function notify(
   if (rows.length) {
     await tx.notification.createMany({ data: rows });
     // Live bell and toast: delivered to the recipients' open pages when this transaction commits.
-    await signalUsers(tx, rows.map((r) => r.userId), "new");
+    signalUsers(rows.map((r) => r.userId), "new");
   }
   return rows.length;
 }
@@ -90,7 +90,7 @@ export async function bellView(userId: string): Promise<{ items: BellItem[]; unr
 /** Marks one of the user's notifications read, or all of them when `id` is omitted. */
 export async function markNotificationsRead(userId: string, id?: string): Promise<void> {
   const { count } = await db.notification.updateMany({ where: { userId, readAt: null, ...(id ? { id } : {}) }, data: { readAt: new Date() } });
-  if (count) await signalUsers(db, [userId], "read");
+  if (count) signalUsers([userId], "read");
 }
 
 /**
@@ -103,7 +103,7 @@ export async function markRequestNotificationsRead(userId: string, requestId: st
   if ((await db.request.count({ where: { id: requestId } })) > 0) {
     await db.requestSeen.upsert({ where: { userId_requestId: { userId, requestId } }, create: { userId, requestId, seenAt: now }, update: { seenAt: now } });
   }
-  if (count) await signalUsers(db, [userId], "read");
+  if (count) signalUsers([userId], "read");
 }
 
 /** Notifications about one request (older rows name it only in their link). */
@@ -120,5 +120,5 @@ export async function recordRequestAction(tx: Prisma.TransactionClient, actorId:
   if (activity) await tx.request.update({ where: { id: requestId }, data: { lastActivityAt: now } });
   await tx.requestSeen.upsert({ where: { userId_requestId: { userId: actorId, requestId } }, create: { userId: actorId, requestId, seenAt: now }, update: { seenAt: now } });
   const { count } = await tx.notification.deleteMany({ where: { userId: actorId, ...aboutRequest(requestId) } });
-  if (count) await signalUsers(tx, [actorId], "read");
+  if (count) signalUsers([actorId], "read");
 }

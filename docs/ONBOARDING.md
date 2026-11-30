@@ -21,7 +21,6 @@ Useful commands:
 
 | Command | Purpose |
 |---|---|
-| `npm run db:up` | Start PostgreSQL in Docker (port 5433) |
 | `npm run db:deploy` / `npm run db:migrate` | Apply migrations / create a new migration in development |
 | `npm run db:generate` | Regenerate the Prisma client (not automatic after migrations in Prisma 7) |
 | `npm run db:seed` | Reference data and the first super admin |

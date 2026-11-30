@@ -11,7 +11,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { crc32 } from "node:zlib";
-import { PrismaPg } from "@prisma/adapter-pg";
+import { PrismaMariaDb } from "@prisma/adapter-mariadb";
 import { PrismaClient, type Prisma } from "../../src/generated/prisma/client";
 import { REVIEW_CRITERIA } from "../../src/config/review-criteria";
 import { hashPassword } from "../../src/server/auth/password";
@@ -23,7 +23,7 @@ import { contentDigest, createSeal, evaluationDigest, openSeal } from "../../src
 import { CARRIED_SPECS } from "./rich-demo-carried";
 import { ASSOCIATIONS, EXTRA_SPECS, FOUNDATION_NAME, FOUNDATION_SPECS, MANAGER, REGISTRATIONS, SUPERVISORS, type Content, type Spec } from "./rich-demo-data";
 
-const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL! }) });
+const db = new PrismaClient({ adapter: new PrismaMariaDb(process.env.DATABASE_URL!) });
 
 const SPECS: Spec[] = [...FOUNDATION_SPECS, ...CARRIED_SPECS, ...EXTRA_SPECS];
 const SLA_WORKING_DAYS = 3;

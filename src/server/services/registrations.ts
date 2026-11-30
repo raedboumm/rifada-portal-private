@@ -73,7 +73,7 @@ function registrationSnapshot(r: {
   secondOfficerName: string | null;
   classification: string | null;
   serviceSite: string | null;
-  servicePlaces: string[];
+  servicePlaces: Prisma.JsonValue;
   inviteExpiresAt: Date | null;
 }) {
   return {
@@ -86,7 +86,7 @@ function registrationSnapshot(r: {
     secondOfficerName: r.secondOfficerName,
     classification: r.classification,
     serviceSite: r.serviceSite,
-    servicePlaces: r.servicePlaces,
+    servicePlaces: r.servicePlaces as string[],
     inviteExpiresAt: r.inviteExpiresAt?.toISOString() ?? null,
   };
 }

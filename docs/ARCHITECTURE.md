@@ -1,6 +1,6 @@
 # Architecture
 
-Rifada is one Next.js application (App Router) backed by PostgreSQL. Everything that touches data
+Rifada is one Next.js application (App Router) backed by MySQL. Everything that touches data
 runs on the server: pages are React Server Components, mutations are server actions or route
 handlers, and every read and write is authorised on the server. Decisions behind each part are in
 [DECISIONS.md](DECISIONS.md); the permission matrix is in [PERMISSIONS.md](PERMISSIONS.md).
@@ -23,7 +23,7 @@ flowchart LR
     authz["authz: can() + scopers<br/>src/server/authz"]
   end
 
-  db[("PostgreSQL<br/>Prisma 7")]
+  db[("MySQL 8.4<br/>Prisma 7")]
   disk[("Local file storage<br/>STORAGE_DIR")]
 
   officer & supervisor & manager & admin --> proxy --> pages

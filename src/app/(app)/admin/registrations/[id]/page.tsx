@@ -49,7 +49,7 @@ export default async function RegistrationPage({ params }: PageProps<"/admin/reg
   const status = REGISTRATION_STATUS[r.status];
   const invited = r.status === "INVITED";
   const legacy = Boolean(r.officerUsername);
-  const places = placeLabels(r.serviceSite, r.servicePlaces);
+  const places = placeLabels(r.serviceSite, r.servicePlaces as string[]);
 
   return (
     <>

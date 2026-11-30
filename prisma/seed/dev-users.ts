@@ -3,11 +3,11 @@
 // from DEV_USERS_PASSWORD in .env; nothing is hard-coded. Run with `npm run db:seed:dev-users`.
 
 import "dotenv/config";
-import { PrismaPg } from "@prisma/adapter-pg";
+import { PrismaMariaDb } from "@prisma/adapter-mariadb";
 import { PrismaClient } from "../../src/generated/prisma/client";
 import { createUserWithPassword } from "../../src/server/auth/users";
 
-const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL! }) });
+const db = new PrismaClient({ adapter: new PrismaMariaDb(process.env.DATABASE_URL!) });
 
 async function main() {
   if (process.env.NODE_ENV === "production") {

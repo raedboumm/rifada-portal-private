@@ -154,7 +154,7 @@ export async function listRequests(actor: Actor, params: RequestListParams, view
   // «غير مسند» counts open requests only, as the dashboards do (D-128).
   if (params.supervisor === "none") and.push({ assignedSupervisorId: null, status: { key: { in: [...OPEN_STATUS_KEYS] } } });
   else if (params.supervisor) and.push({ assignedSupervisorId: params.supervisor });
-  if (params.q) and.push({ OR: [...containsAny(params.q, ["title", "referenceNo"] as const), { association: { name: { contains: params.q, mode: "insensitive" } } }] });
+  if (params.q) and.push({ OR: [...containsAny(params.q, ["title", "referenceNo"] as const), { association: { name: { contains: params.q } } }] });
   const overdueWhere: Prisma.RequestWhereInput = { status: { key: { in: [...SLA_STATUS_KEYS] } }, slaDueAt: { lt: now } };
   if (params.overdue) and.push(overdueWhere);
   if (params.priority) and.push({ OR: [{ status: { key: "RETURNED" } }, overdueWhere] });

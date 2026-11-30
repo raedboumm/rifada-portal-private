@@ -32,13 +32,13 @@ Details: [docs/ROADMAP.md](docs/ROADMAP.md) (plan and open items before producti
 
 ## Stack
 
-Next.js 16 (App Router, Cache Components), React 19, TypeScript 6 (strict), PostgreSQL 16 with
-Prisma 7, Better Auth 1.7, Tailwind CSS 4, Zod 4, Vitest 5, Docker Compose for the local database.
+Next.js 16 (App Router, Cache Components), React 19, TypeScript 6 (strict), MySQL 8.4 with
+Prisma 7, Better Auth 1.7, Tailwind CSS 4, Zod 4, Vitest 5. Deployed on bare metal (no containers).
 
 ## Requirements
 
 - Node.js 24.11 or newer, npm
-- Docker (for PostgreSQL)
+- MySQL 8.4 (8.0.13+ works), with two databases: `rifada` and `rifada_test`
 
 ## First run
 
@@ -46,14 +46,19 @@ Prisma 7, Better Auth 1.7, Tailwind CSS 4, Zod 4, Vitest 5, Docker Compose for t
 cp .env.example .env
 ```
 
+Create the two databases in MySQL (`utf8mb4`, see [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) step 3):
+
+```sql
+CREATE DATABASE rifada CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
+CREATE DATABASE rifada_test CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
+```
+
 Fill in every `<placeholder>` in `.env` with your own values: the database user and password
-(`POSTGRES_USER`, `POSTGRES_PASSWORD`, and the same values inside `DATABASE_URL` and
-`TEST_DATABASE_URL`), a long random `BETTER_AUTH_SECRET`, and `SEED_ADMIN_USERNAME` /
+(inside `DATABASE_URL` and `TEST_DATABASE_URL`), a long random `BETTER_AUTH_SECRET`, and `SEED_ADMIN_USERNAME` /
 `SEED_ADMIN_PASSWORD` for the first super admin. Never commit `.env`.
 
 ```bash
 npm ci
-npm run db:up        # PostgreSQL in Docker on port 5433 (creates the rifada_test database too)
 npm run db:deploy    # apply migrations
 npm run db:generate  # generate the Prisma client
 npm run db:seed      # reference data and the first super admin from .env

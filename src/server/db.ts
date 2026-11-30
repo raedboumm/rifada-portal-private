@@ -1,11 +1,30 @@
 import "server-only";
-import { PrismaPg } from "@prisma/adapter-pg";
+import { PrismaMariaDb } from "@prisma/adapter-mariadb";
+import { setImmediate as nextTask } from "node:timers/promises";
 import { PrismaClient } from "@/generated/prisma/client";
+
+// The MySQL pool reads `Date.now()` as soon as it is called, which Cache Components refuses during
+// prerendering. Starting each pool call in a later task makes the read request-time (D-157).
+function mysqlAdapter(connectionString: string) {
+  const factory = new PrismaMariaDb(connectionString);
+  const connect = factory.connect.bind(factory);
+  factory.connect = async () => {
+    await nextTask();
+    const adapter = await connect();
+    const queryRaw = adapter.queryRaw.bind(adapter);
+    adapter.queryRaw = async (query) => {
+      await nextTask();
+      return queryRaw(query);
+    };
+    return adapter;
+  };
+  return factory;
+}
 
 function createClient() {
   const connectionString = process.env.DATABASE_URL;
   if (!connectionString) throw new Error("DATABASE_URL is not set");
-  return new PrismaClient({ adapter: new PrismaPg({ connectionString }) });
+  return new PrismaClient({ adapter: mysqlAdapter(connectionString) });
 }
 
 // Reuse one client across hot reloads in development, unless `prisma generate` has replaced the

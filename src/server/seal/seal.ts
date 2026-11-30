@@ -69,10 +69,11 @@ export function newVerifyCode(): string {
 /** Next PRH-SIG-<hijriYear>-<seq> (RFD-SIG before D-150): one atomic upsert on the year's counter row. */
 async function nextSerial(tx: Client, at: Date): Promise<string> {
   const year = hijriYear(at);
-  const rows = await tx.$queryRaw<{ lastSeq: number }[]>`
-    INSERT INTO "seal_counters" ("hijriYear", "lastSeq") VALUES (${year}, 1)
-    ON CONFLICT ("hijriYear") DO UPDATE SET "lastSeq" = "seal_counters"."lastSeq" + 1
-    RETURNING "lastSeq"`;
+  await tx.$executeRaw`
+    INSERT INTO seal_counters (hijriYear, lastSeq) VALUES (${year}, 1)
+    ON DUPLICATE KEY UPDATE lastSeq = lastSeq + 1`;
+  // The upsert holds the row lock until commit, so this reads our own number.
+  const rows = await tx.$queryRaw<{ lastSeq: number }[]>`SELECT lastSeq FROM seal_counters WHERE hijriYear = ${year}`;
   return `PRH-SIG-${year}-${String(Number(rows[0].lastSeq)).padStart(6, "0")}`;
 }
 

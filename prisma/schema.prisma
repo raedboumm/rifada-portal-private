@@ -7,7 +7,7 @@ generator client {
 }
 
 datasource db {
-  provider = "postgresql"
+  provider = "mysql"
 }
 
 // ---------------------------------------------------------------------------
@@ -23,19 +23,19 @@ enum Role {
 
 model User {
   id                 String    @id @default(cuid())
-  name               String
+  name               String    @db.Text
   // Better Auth requires an email. Accounts without one get a placeholder on the
   // reserved `.invalid` TLD (see src/server/auth/placeholder-email.ts).
-  email              String    @unique
+  email              String    @unique @db.VarChar(254)
   emailVerified      Boolean   @default(false)
-  image              String?
+  image              String?   @db.Text
   /// Profile picture in file storage (images/<key>); optional, initials are shown without it.
-  avatarKey          String?
+  avatarKey          String?   @db.Text
   username           String?   @unique
   role               Role
   // Used only by the mock Nafath provider. Never required.
   nationalId         String?   @unique
-  phone              String?
+  phone              String?   @db.Text
   associationId      String?   @unique
   mustChangePassword Boolean   @default(true)
   isActive           Boolean   @default(true)
@@ -78,8 +78,8 @@ model Session {
   id        String   @id @default(cuid())
   token     String   @unique
   expiresAt DateTime
-  ipAddress String?
-  userAgent String?
+  ipAddress String?  @db.Text
+  userAgent String?  @db.Text
   userId    String
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -92,16 +92,16 @@ model Session {
 
 model Account {
   id                    String    @id @default(cuid())
-  accountId             String
-  providerId            String
+  accountId             String    @db.Text
+  providerId            String    @db.Text
   userId                String
-  accessToken           String?
-  refreshToken          String?
-  idToken               String?
+  accessToken           String?   @db.Text
+  refreshToken          String?   @db.Text
+  idToken               String?   @db.Text
   accessTokenExpiresAt  DateTime?
   refreshTokenExpiresAt DateTime?
-  scope                 String?
-  password              String?
+  scope                 String?   @db.Text
+  password              String?   @db.Text
   createdAt             DateTime  @default(now())
   updatedAt             DateTime  @updatedAt
 
@@ -114,7 +114,7 @@ model Account {
 model Verification {
   id         String   @id @default(cuid())
   identifier String
-  value      String
+  value      String   @db.Text
   expiresAt  DateTime
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
@@ -129,16 +129,16 @@ model Verification {
 
 model Association {
   id             String   @id @default(cuid())
-  name           String
+  name           String   @db.Text
   licenseNumber  String?  @unique
-  city           String?
-  region         String?
-  classification String?
-  contactName    String?
-  contactEmail   String?
-  contactPhone   String?
+  city           String?  @db.Text
+  region         String?  @db.Text
+  classification String?  @db.Text
+  contactName    String?  @db.Text
+  contactEmail   String?  @db.Text
+  contactPhone   String?  @db.Text
   /// Association logo in file storage (images/<key>); optional, initials are shown without it.
-  logoKey        String?
+  logoKey        String?  @db.Text
   isActive       Boolean  @default(true)
   isDemo         Boolean  @default(false)
   createdAt      DateTime @default(now())
@@ -158,10 +158,10 @@ model Association {
 model StrategicObjective {
   id          String    @id @default(cuid())
   number      Int       @unique
-  title       String
-  description String?
+  title       String    @db.Text
+  description String?   @db.Text
   // Original wording kept when the title is edited (Phase 2b).
-  sourceNote  String?
+  sourceNote  String?   @db.Text
   archivedAt  DateTime?
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
@@ -177,16 +177,16 @@ model StrategicObjective {
 model Track {
   id          String    @id @default(cuid())
   number      Int       @unique
-  name        String
-  description String?
+  name        String    @db.Text
+  description String?   @db.Text
   sortOrder   Int       @default(0)
   archivedAt  DateTime?
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
 
-  programs     TrackProgram[]
-  supervisors  SupervisorTrack[]
-  requests     Request[]
+  programs    TrackProgram[]
+  supervisors SupervisorTrack[]
+  requests    Request[]
 
   @@map("tracks")
 }
@@ -207,11 +207,11 @@ model TrackProgram {
 model Program {
   id           String    @id @default(cuid())
   number       Int       @unique
-  name         String
-  officialName String?
-  description  String?
+  name         String    @db.Text
+  officialName String?   @db.Text
+  description  String?   @db.Text
   // Original wording kept when the name is edited (Phase 2b).
-  sourceNote   String?
+  sourceNote   String?   @db.Text
   sortOrder    Int       @default(0)
   isActive     Boolean   @default(true)
   archivedAt   DateTime?
@@ -231,9 +231,9 @@ model ProgramGoal {
   id         String    @id @default(cuid())
   programId  String
   number     Int
-  text       String
+  text       String    @db.Text
   // Original wording kept when the text is edited (Phase 2b).
-  sourceNote String?
+  sourceNote String?   @db.Text
   archivedAt DateTime?
   createdAt  DateTime  @default(now())
   updatedAt  DateTime  @updatedAt
@@ -248,9 +248,9 @@ model Initiative {
   id          String    @id @default(cuid())
   programId   String
   number      Int
-  name        String
-  description String?
-  sourceNote  String?
+  name        String    @db.Text
+  description String?   @db.Text
+  sourceNote  String?   @db.Text
   isActive    Boolean   @default(true)
   archivedAt  DateTime?
   createdAt   DateTime  @default(now())
@@ -294,8 +294,9 @@ enum FieldType {
 model AttachmentType {
   id                String    @id @default(cuid())
   key               String    @unique
-  name              String
-  allowedMimeGroups String[]
+  name              String    @db.Text
+  /// UploadGroup[] (MySQL has no scalar lists).
+  allowedMimeGroups Json
   archivedAt        DateTime?
   createdAt         DateTime  @default(now())
   updatedAt         DateTime  @updatedAt
@@ -312,7 +313,7 @@ model InitiativeRequirement {
   initiativeId     String
   kind             RequirementKind
   key              String
-  label            String
+  label            String          @db.Text
   fieldType        FieldType?
   options          Json?
   attachmentTypeId String?
@@ -345,16 +346,16 @@ model SupervisorTrack {
 
 // «نوع الطلب» (D-123): the kinds of request an association can submit, managed by the super admin.
 model RequestType {
-  id          String    @id @default(cuid())
-  name        String    @unique
-  description String?
-  sortOrder   Int       @default(0)
-  isActive    Boolean   @default(true)
+  id             String    @id @default(cuid())
+  name           String    @unique
+  description    String?   @db.Text
+  sortOrder      Int       @default(0)
+  isActive       Boolean   @default(true)
   /// «أخرى» and the like (D-151): the association must write what it requests in its own words.
-  requiresDetail Boolean @default(false)
-  archivedAt  DateTime?
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @updatedAt
+  requiresDetail Boolean   @default(false)
+  archivedAt     DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
 
   requests Request[]
 
@@ -369,8 +370,8 @@ model RequestStatus {
   id         String   @id @default(cuid())
   // Stable code used by the workflow engine (DRAFT, SUBMITTED, ...). Names are editable.
   key        String   @unique
-  name       String
-  colorToken String
+  name       String   @db.Text
+  colorToken String   @db.Text
   isTerminal Boolean  @default(false)
   isSystem   Boolean  @default(false)
   sortOrder  Int      @default(0)
@@ -390,7 +391,8 @@ model StatusTransition {
   id           String  @id @default(cuid())
   fromStatusId String
   toStatusId   String
-  allowedRoles Role[]
+  /// Role[] (MySQL has no scalar lists).
+  allowedRoles Json
   // Performed only by the system (e.g. the completeness check); never triggered by a user.
   // Automatic transitions have no roles (Phase 2b stop 2).
   isAutomatic  Boolean @default(false)
@@ -419,23 +421,23 @@ model Request {
   trackId               String?
   requestTypeId         String?
   /// What the association requests in its own words, for a type that asks for it (D-151).
-  requestTypeDetail     String?
+  requestTypeDetail     String?     @db.Text
   programId             String?
   // The first chosen initiative; every chosen one is in `initiatives` (D-115).
   initiativeId          String?
   statusId              String
-  title                 String
-  description           String?
-  targetAudience        String?
-  goals                 String?
-  location              String?
+  title                 String      @db.Text
+  description           String?     @db.Text
+  targetAudience        String?     @db.Text
+  goals                 String?     @db.Text
+  location              String?     @db.Text
   startDate             DateTime?
   endDate               DateTime?
-  expectedBeneficiaries String?
+  expectedBeneficiaries String?     @db.Text
   // Saudi riyals.
   estimatedBudget       Int?
-  kpis                  String?
-  partners              String?
+  kpis                  String?     @db.Text
+  partners              String?     @db.Text
   customFields          Json        @default("{}")
   // The initiative's requirements as they stood at the last successful submission (D-077).
   requirementsSnapshot  Json?
@@ -502,19 +504,19 @@ enum ReviewRecommendation {
 // The supervisor's evaluation (D-116): the acceptance criteria met or not with notes, the reviewer's
 // note and a recommendation (D-139), sealed electronically after re-entering the password (D-122). Staff only.
 model RequestEvaluation {
-  id         String    @id @default(cuid())
-  requestId  String
-  reviewerId String
+  id             String               @id @default(cuid())
+  requestId      String
+  reviewerId     String
   // [{ key, met, note }] for the criteria in src/config/review-criteria.ts.
-  criteria   Json
-  note       String?
+  criteria       Json
+  note           String?              @db.Text
   recommendation ReviewRecommendation @default(APPROVE)
   // Why the supervisor recommends returning or rejecting; offered to the unit manager as the reason.
-  reason     String?
+  reason         String?              @db.Text
   // The unit manager's last change to the criteria or the note (D-120); the seal stays.
-  editedById String?
-  editedAt   DateTime?
-  createdAt  DateTime  @default(now())
+  editedById     String?
+  editedAt       DateTime?
+  createdAt      DateTime             @default(now())
 
   request  Request      @relation(fields: [requestId], references: [id], onDelete: Cascade)
   reviewer User         @relation("RequestEvaluations", fields: [reviewerId], references: [id])
@@ -559,10 +561,10 @@ model RequestSeal {
   evaluationId String?  @unique
   approvalId   String?  @unique
   verifyCode   String?  @unique
-  payload      String
-  digest       String
-  signature    String
-  keyId        String
+  payload      String   @db.Text
+  digest       String   @db.Text
+  signature    String   @db.Text
+  keyId        String   @db.Text
   createdAt    DateTime @default(now())
 
   request    Request            @relation(fields: [requestId], references: [id], onDelete: Cascade)
@@ -589,7 +591,7 @@ model RequestScopeChange {
   // { program: { number, name }, initiatives: [{ number, name }] }
   before    Json
   after     Json
-  note      String?
+  note      String?  @db.Text
   createdAt DateTime @default(now())
 
   request Request @relation(fields: [requestId], references: [id], onDelete: Cascade)
@@ -619,7 +621,7 @@ model RequestStatusHistory {
   fromStatusId String?
   toStatusId   String
   actorId      String?
-  note         String?
+  note         String?  @db.Text
   isDemo       Boolean  @default(false)
   createdAt    DateTime @default(now())
 
@@ -639,7 +641,7 @@ model AssignmentHistory {
   toUserId   String?
   // Null actor means the automatic assignment rule made the change.
   actorId    String?
-  reason     String?
+  reason     String?  @db.Text
   isDemo     Boolean  @default(false)
   createdAt  DateTime @default(now())
 
@@ -677,7 +679,7 @@ model Comment {
   requestId  String
   parentId   String?
   authorId   String
-  body       String
+  body       String    @db.Text
   // Internal notes are visible to staff only, never to association officers.
   isInternal Boolean   @default(false)
   isDemo     Boolean   @default(false)
@@ -705,7 +707,7 @@ model Attachment {
   requestId        String
   commentId        String?
   attachmentTypeId String?
-  title            String
+  title            String          @db.Text
   currentVersionId String?         @unique
   uploadedById     String
   isDemo           Boolean         @default(false)
@@ -728,10 +730,10 @@ model AttachmentVersion {
   attachmentId String
   versionNo    Int
   storageKey   String   @unique
-  fileName     String
-  mime         String
+  fileName     String   @db.Text
+  mime         String   @db.Text
   size         Int
-  sha256       String
+  sha256       String   @db.Text
   uploadedById String
   isDemo       Boolean  @default(false)
   createdAt    DateTime @default(now())
@@ -757,17 +759,17 @@ enum TemplateKind {
 model Template {
   id               String       @id @default(cuid())
   kind             TemplateKind @default(FORM)
-  title            String
-  description      String?
+  title            String       @db.Text
+  description      String?      @db.Text
   programId        String?
   initiativeId     String?
   attachmentTypeId String?
   // The current file (copied from its template_files row).
-  storageKey       String
-  fileName         String
-  mime             String
+  storageKey       String       @db.Text
+  fileName         String       @db.Text
+  mime             String       @db.Text
   size             Int
-  sha256           String?
+  sha256           String?      @db.Text
   currentFileId    String?      @unique
   isPublished      Boolean      @default(false)
   archivedAt       DateTime?
@@ -790,10 +792,10 @@ model TemplateFile {
   templateId   String
   versionNo    Int
   storageKey   String   @unique
-  fileName     String
-  mime         String
+  fileName     String   @db.Text
+  mime         String   @db.Text
   size         Int
-  sha256       String
+  sha256       String   @db.Text
   uploadedById String
   createdAt    DateTime @default(now())
 
@@ -813,8 +815,8 @@ enum AnnouncementAudience {
 
 model Announcement {
   id          String               @id @default(cuid())
-  title       String
-  body        String
+  title       String               @db.Text
+  body        String               @db.Text
   audience    AnnouncementAudience @default(PUBLIC)
   pinned      Boolean              @default(false)
   publishedAt DateTime?
@@ -827,13 +829,13 @@ model Announcement {
 
 model Guide {
   id         String   @id @default(cuid())
-  title      String
-  summary    String?
-  category   String?
-  body       String?
-  storageKey String?
-  fileName   String?
-  mime       String?
+  title      String   @db.Text
+  summary    String?  @db.Text
+  category   String?  @db.Text
+  body       String?  @db.Text
+  storageKey String?  @db.Text
+  fileName   String?  @db.Text
+  mime       String?  @db.Text
   size       Int?
   isPublic   Boolean  @default(true)
   sortOrder  Int      @default(0)
@@ -861,10 +863,10 @@ model RequestSeen {
 model Notification {
   id        String    @id @default(cuid())
   userId    String
-  type      String
-  title     String
-  body      String?
-  link      String?
+  type      String    @db.Text
+  title     String    @db.Text
+  body      String?   @db.Text
+  link      String?   @db.Text
   // The request it is about (D-130): acting on that request clears the actor's notifications for it.
   requestId String?
   readAt    DateTime?
@@ -883,13 +885,13 @@ model Notification {
 model AuditLog {
   id         String   @id @default(cuid())
   actorId    String?
-  action     String
+  action     String   @db.Text
   entityType String
   entityId   String?
   before     Json?
   after      Json?
-  ip         String?
-  userAgent  String?
+  ip         String?  @db.Text
+  userAgent  String?  @db.Text
   createdAt  DateTime @default(now())
 
   actor User? @relation(fields: [actorId], references: [id], onDelete: SetNull)
@@ -932,40 +934,39 @@ model AssociationRegistration {
   id                 String             @id @default(cuid())
   referenceNo        String             @unique
   status             RegistrationStatus @default(PENDING)
-  name               String
+  name               String             @db.Text
   licenseNumber      String
-  classification     String?
-  region             String?
-  city               String?
+  classification     String?            @db.Text
+  region             String?            @db.Text
+  city               String?            @db.Text
   foundedYear        Int?
-  contactPhone       String?
+  contactPhone       String?            @db.Text
   /// The association's email: the sign-in name of its account (D-149).
-  contactEmail       String?
-  website            String?
-  /// Legacy: programmes chosen in applications made before registration stopped asking (D-127).
-  programNumbers     Int[]              @default([])
+  contactEmail       String?            @db.VarChar(254)
+  website            String?            @db.Text
   /// «المسؤول الأول», entered by the super admin.
-  officerName        String
+  officerName        String             @db.Text
   /// Legacy (D-094): the username an applicant chose. Invitations sign in by email instead.
   officerUsername    String?
-  officerEmail       String?
-  officerPhone       String?
-  officerNationalId  String?
+  officerEmail       String?            @db.Text
+  officerPhone       String?            @db.Text
+  officerNationalId  String?            @db.Text
   /// «المسؤول الثاني», entered by the super admin; its phone is completed by the association.
-  secondOfficerName  String?
-  secondOfficerPhone String?
+  secondOfficerName  String?            @db.Text
+  secondOfficerPhone String?            @db.Text
   /// MAKKAH (المسجد الحرام) or MADINAH (المسجد النبوي), see src/lib/service-places.ts.
-  serviceSite        String?
+  serviceSite        String?            @db.Text
   /// Keys of the service places chosen inside the site.
-  servicePlaces      String[]           @default([])
+  /// string[] (MySQL has no scalar lists).
+  servicePlaces      Json               @default("[]")
   /// The association's letter («الخطاب»), a PDF in attachments/<key>.
-  letterKey          String?
-  letterFileName     String?
+  letterKey          String?            @db.Text
+  letterFileName     String?            @db.Text
   letterSize         Int?
   /// The association's logo sent with the application (images/<key>); moved to the association on approval.
-  logoKey            String?
+  logoKey            String?            @db.Text
   /// Legacy (D-094): the password hash an applicant chose, cleared on any decision.
-  passwordHash       String?
+  passwordHash       String?            @db.Text
   /// Single-use registration link. Kept readable so the super admin can copy it again.
   inviteToken        String?            @unique
   inviteExpiresAt    DateTime?
@@ -974,7 +975,7 @@ model AssociationRegistration {
   pledgeAcceptedAt   DateTime?
   /// When a reviewer first opened the submitted application; until then its row shows «جديد».
   openedAt           DateTime?
-  decisionNote       String?
+  decisionNote       String?            @db.Text
   reviewedById       String?
   reviewedAt         DateTime?
   associationId      String?            @unique
@@ -994,7 +995,7 @@ model AssociationRegistration {
 
 model SiteContent {
   key       String   @id
-  value     String
+  value     String   @db.Text
   updatedAt DateTime @updatedAt
 
   @@map("site_content")
@@ -1003,8 +1004,8 @@ model SiteContent {
 model CoreValue {
   id          String   @id @default(cuid())
   number      Int      @unique
-  title       String
-  description String
+  title       String   @db.Text
+  description String   @db.Text
   updatedAt   DateTime @updatedAt
 
   @@map("core_values")
@@ -1015,12 +1016,12 @@ model CoreValue {
 /// public/ (`imagePath`); portraits added later are uploaded to file storage (`imageKey`).
 model HomeQuote {
   id        String   @id @default(cuid())
-  quote     String
-  honorific String
-  name      String
-  title     String
-  imageKey  String?
-  imagePath String?
+  quote     String   @db.Text
+  honorific String   @db.Text
+  name      String   @db.Text
+  title     String   @db.Text
+  imageKey  String?  @db.Text
+  imagePath String?  @db.Text
   sortOrder Int
   isActive  Boolean  @default(true)
   createdAt DateTime @default(now())
@@ -1028,4 +1029,11 @@ model HomeQuote {
 
   @@index([isActive, sortOrder])
   @@map("home_quotes")
+}
+
+/// Named row locks held for one transaction (`lockName`); MySQL has no transaction-scoped advisory locks.
+model AppLock {
+  name String @id
+
+  @@map("app_locks")
 }

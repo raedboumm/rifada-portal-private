@@ -8,7 +8,7 @@ export default defineConfig({
     seed: "tsx prisma/seed/index.ts",
   },
   datasource: {
-    // Not required for `prisma generate` (e.g. during `npm ci` in Docker); migrate and seed need it.
+    // Not required for `prisma generate` (e.g. during `npm ci`); migrate and seed need it.
     url: process.env.DATABASE_URL ?? "",
   },
 });

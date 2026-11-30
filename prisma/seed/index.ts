@@ -3,7 +3,7 @@
 
 import "dotenv/config";
 import { readFileSync } from "node:fs";
-import { PrismaPg } from "@prisma/adapter-pg";
+import { PrismaMariaDb } from "@prisma/adapter-mariadb";
 import { PrismaClient } from "../../src/generated/prisma/client";
 import { createUserWithPassword } from "../../src/server/auth/users";
 import { LEADERSHIP_QUOTES, PRESIDENT_WORD } from "../../src/config/initiative";
@@ -14,7 +14,7 @@ import { seedTaxonomy } from "./taxonomy";
 import { seedTaxonomyDescriptions } from "./taxonomy-descriptions";
 import { seedTracks } from "./tracks";
 
-const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL! }) });
+const db = new PrismaClient({ adapter: new PrismaMariaDb(process.env.DATABASE_URL!) });
 
 function readJson<T>(name: string): T {
   return JSON.parse(readFileSync(new URL(`./${name}`, import.meta.url), "utf8")) as T;

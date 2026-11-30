@@ -27,7 +27,8 @@ At the start of every session read CLAUDE.md, docs/ROADMAP.md, docs/DESIGN.md, d
   Next.js 16 conventions apply: `src/proxy.ts` (not `middleware.ts`), typed `PageProps`/`LayoutProps`.
   The bundled docs in `node_modules/next/dist/docs/` are authoritative for this version.
 - TypeScript 6.0 strict (TypeScript 7 is not used: typescript-eslint needs the JS compiler API).
-- Prisma 7.10 (stable; 8.x is RC) with `@prisma/adapter-pg`. Client is generated to
+- MySQL 8.4 (D-157; was PostgreSQL). Bare-metal deployment, no containers (docs/DEPLOYMENT.md).
+- Prisma 7.10 (stable; 8.x is RC) with `@prisma/adapter-mariadb` (MySQL driver adapter). Client is generated to
   `src/generated/prisma` (git-ignored). Import from `@/generated/prisma/client`.
   `prisma migrate dev` does **not** regenerate the client in v7; `npm run db:migrate` and `npm run dev` do it (D-135).
 - Better Auth 1.7 (username plugin, argon2id via `@node-rs/argon2`, DB sessions, rate limiting).
@@ -38,7 +39,6 @@ At the start of every session read CLAUDE.md, docs/ROADMAP.md, docs/DESIGN.md, d
 ## Commands
 
 ```
-npm run db:up               # start Postgres (docker compose, port 5433; credentials from .env)
 npm run db:migrate          # create/apply migrations (dev) and regenerate the client
 npm run db:seed             # baseline reference data + first super admin from .env
 npm run db:seed:dev-users   # optional dev accounts per role (flagged isDemo)

@@ -42,10 +42,11 @@ export async function listAttachmentTypes(actor: Actor, params: ReturnType<typeo
 /** Types offered for new attachment requirements. */
 export async function activeAttachmentTypes(actor: Actor) {
   assertCan(actor, "taxonomy.manage");
-  return db.attachmentType.findMany({ where: { archivedAt: null }, orderBy: { name: "asc" }, select: { id: true, key: true, name: true, allowedMimeGroups: true } });
+  const types = await db.attachmentType.findMany({ where: { archivedAt: null }, orderBy: { name: "asc" }, select: { id: true, key: true, name: true, allowedMimeGroups: true } });
+  return types.map((t) => ({ ...t, allowedMimeGroups: t.allowedMimeGroups as string[] }));
 }
 
-const snapshot = (t: { key: string; name: string; allowedMimeGroups: string[] }) => ({ key: t.key, name: t.name, groups: t.allowedMimeGroups });
+const snapshot = (t: { key: string; name: string; allowedMimeGroups: Prisma.JsonValue }) => ({ key: t.key, name: t.name, groups: t.allowedMimeGroups as string[] });
 
 export async function createAttachmentType(actor: Actor, input: AttachmentTypeCreateInput): Promise<Result<{ id: string }>> {
   assertCan(actor, "taxonomy.manage");

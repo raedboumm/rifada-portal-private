@@ -286,8 +286,8 @@ lost. Not started until the owner says so.
 - An officer is linked to exactly one active association with no other officer; the unique
   `users.associationId` column is the database backstop.
 - Supervisors need at least one of the active programs.
-- Account and association writes take one Postgres advisory transaction lock
-  (`pg_advisory_xact_lock`), so the last-super-admin and one-officer checks cannot race. These
+- Account and association writes take one transaction lock (a Postgres advisory lock until D-157,
+  now the `admin` row of `app_locks`), so the last-super-admin and one-officer checks cannot race. These
   writes are rare, so serialising them costs nothing noticeable.
 
 **D-038 Usernames** are lowercase Latin letters, digits, «.» and «_», 3 to 40 characters, starting
@@ -1681,3 +1681,20 @@ request number to look it up later with its licence number. In «طلبات تس
 newest application first (it was oldest first), and an application shows the red «جديد» (D-132) until a reviewer
 opens it (`AssociationRegistration.openedAt`, shared by all reviewers, not per user like `RequestSeen`: only the
 super admin reviews registrations).
+
+**D-157 MySQL on bare metal, no containers (DevOps request, 2026-11-30).**
+The portal is deployed on a bare-metal Linux server with MySQL, so PostgreSQL, the `Dockerfile` and
+`docker-compose.yml` are gone (supersedes the Docker Compose parts of D-001 and D-011). Prisma uses the
+`@prisma/adapter-mariadb` driver adapter, which speaks MySQL. The migration history was squashed into
+one MySQL baseline (`20261130120000_init`): there was no production data to carry over, and existing
+development databases are recreated and reseeded. What changed because MySQL lacks a Postgres feature:
+- Scalar lists (`allowedRoles`, `allowedMimeGroups`, `servicePlaces`) are JSON columns, cast where read.
+  The unused legacy `programNumbers` column was dropped.
+- Free text is `TEXT`; keys, foreign keys and indexed columns stay `VARCHAR(191)`, e-mails `VARCHAR(254)`.
+- Advisory locks became row locks in `app_locks` (`lockName`), held until the transaction ends.
+- Counters use `INSERT … ON DUPLICATE KEY UPDATE` and read the row back inside the same transaction.
+- Search relies on the case-insensitive `utf8mb4_0900_ai_ci` collation instead of `mode: "insensitive"`.
+- Live notifications (D-111) travel through an in-process event bus instead of `LISTEN/NOTIFY`, so the
+  app runs as one Node process (it already had to, for the in-memory rate limits).
+- Tests truncate every table with foreign-key checks off. `prisma migrate dev` needs a MySQL user that
+  can create the shadow database.
