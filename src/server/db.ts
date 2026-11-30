@@ -7,7 +7,9 @@ import { PrismaClient } from "@/generated/prisma/client";
 // as page I/O and aborts the render. The pool's clock is bookkeeping, not output, so every pool call runs
 // outside the render's store: queries then behave as they did with Postgres (D-157). Next is pinned
 // (D-001); re-check this internal import when upgrading it.
-const outsideRender = <T>(call: () => Promise<T>): Promise<T> => workUnitAsyncStorage.exit(call);
+// Outside a Next server (tests, scripts) the store is a stand-in whose exit() throws; there is nothing to leave.
+const outsideRender = <T>(call: () => Promise<T>): Promise<T> =>
+  workUnitAsyncStorage.getStore() === undefined ? call() : workUnitAsyncStorage.exit(call);
 
 /** Wraps the named methods of a driver object so they run outside the render. */
 function detach<T extends object>(target: T, names: readonly (keyof T)[]): T {
