@@ -50,7 +50,7 @@ or from `.env.example`.**
 
 | Variable | Value |
 |---|---|
-| `DATABASE_URL` | `mysql://rifada:<password>@127.0.0.1:3306/rifada`. For a database on another host, add TLS options to the URL (for example `?ssl=true`). |
+| `DATABASE_URL` | `mysql://rifada:<password>@127.0.0.1:3306/rifada?allowPublicKeyRetrieval=true`. **Keep `?allowPublicKeyRetrieval=true`:** MySQL 8's default password method needs it for the app's first login after every MySQL restart (without it the app fails with `RSA public key is not available client side`). It is safe on `127.0.0.1`; for a database on another host, keep it on a private network. |
 | `BETTER_AUTH_SECRET` | A long random string: `openssl rand -base64 48` |
 | `BETTER_AUTH_URL` | The public URL, **must start with `https://`** (for example `https://portal.example.gov.sa`). Session cookies are marked `Secure` only when this is https. |
 | `SEAL_PRIVATE_KEY` | Ed25519 key for electronic seals: `npm run seal:keygen` (run it on a trusted machine and paste the output). **Back it up safely.** Losing or replacing it makes every sealed document fail verification. |

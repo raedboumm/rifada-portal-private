@@ -1,37 +1,34 @@
 import "server-only";
 import { PrismaMariaDb } from "@prisma/adapter-mariadb";
-import { connection } from "next/server";
+import { workUnitAsyncStorage } from "next/dist/server/app-render/work-unit-async-storage.external";
 import { PrismaClient } from "@/generated/prisma/client";
 
-/**
- * Waits for a real request before touching the database. While a page is prerendered this never
- * resolves, so the page's data stays request-time and no query runs at build time (D-157).
- */
-async function atRequestTime(): Promise<void> {
-  let pending: Promise<void>;
-  try {
-    pending = connection();
-  } catch {
-    return; // Not rendering (scripts, tests, the proxy, after()): nothing to protect.
+// The MySQL pool reads `Date.now()` on every call, and Cache Components treats the clock inside a render
+// as page I/O and aborts the render. The pool's clock is bookkeeping, not output, so every pool call runs
+// outside the render's store: queries then behave as they did with Postgres (D-157). Next is pinned
+// (D-001); re-check this internal import when upgrading it.
+const outsideRender = <T>(call: () => Promise<T>): Promise<T> => workUnitAsyncStorage.exit(call);
+
+/** Wraps the named methods of a driver object so they run outside the render. */
+function detach<T extends object>(target: T, names: readonly (keyof T)[]): T {
+  for (const name of names) {
+    const method = target[name] as (...args: unknown[]) => Promise<unknown>;
+    target[name] = ((...args: unknown[]) => outsideRender(() => method.apply(target, args))) as T[keyof T];
   }
-  await pending;
+  return target;
 }
 
-// The MySQL pool reads `Date.now()` as soon as it is called, which Cache Components refuses during
-// prerendering; every call that reaches the pool waits for the request first.
 function mysqlAdapter(connectionString: string) {
   const factory = new PrismaMariaDb(connectionString);
   const connect = factory.connect.bind(factory);
-  factory.connect = async () => {
-    await atRequestTime();
-    const adapter = await connect();
-    const { queryRaw, executeRaw, executeScript, startTransaction } = adapter;
-    adapter.queryRaw = async (q) => (await atRequestTime(), queryRaw.call(adapter, q));
-    adapter.executeRaw = async (q) => (await atRequestTime(), executeRaw.call(adapter, q));
-    adapter.executeScript = async (s) => (await atRequestTime(), executeScript.call(adapter, s));
-    adapter.startTransaction = async (l) => (await atRequestTime(), startTransaction.call(adapter, l));
-    return adapter;
-  };
+  factory.connect = () =>
+    outsideRender(async () => {
+      const adapter = detach(await connect(), ["queryRaw", "executeRaw", "executeScript", "dispose"]);
+      const startTransaction = adapter.startTransaction.bind(adapter);
+      adapter.startTransaction = (level) =>
+        outsideRender(async () => detach(await startTransaction(level), ["queryRaw", "executeRaw", "commit", "rollback"]));
+      return adapter;
+    });
   return factory;
 }
 
