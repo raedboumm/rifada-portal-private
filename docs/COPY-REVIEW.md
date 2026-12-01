@@ -17,7 +17,7 @@ which strings to replace.
 
 | Where | Current text | Note |
 |---|---|---|
-| Forgot-password result | إن كان اسم المستخدم مسجلًا ولديه بريد إلكتروني معتمد فستصله رسالة تتضمن رابط إعادة التعيين خلال دقائق. | Deliberately the same whether or not the account exists. |
+| Forgot-password result | إن كان الحساب مسجلًا ولديه بريد إلكتروني معتمد فسيصله رابط إعادة التعيين خلال دقائق. وإن لم تصلكم الرسالة فتواصلوا مع الوحدة الإشرافية لإعادة تعيين كلمة المرور. | Deliberately the same whether or not the account exists. Email is a no-op in production until a transport is wired (DEPLOYMENT.md §12.1), so the copy now adds the unit fallback — confirm the wording and whether resets should go via the unit or email. |
 | First-login notice | لحماية حسابك، يلزم تعيين كلمة مرور جديدة خاصة بك عند الدخول الأول. | |
 | Password hint | عشرة أحرف على الأقل، تتضمن حرفًا لاتينيًا ورقمًا. | |
 

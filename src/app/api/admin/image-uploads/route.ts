@@ -3,6 +3,7 @@ import { IMAGE_CONTEXT, IMAGE_MAX_MB } from "@/lib/images";
 import { userFromRequest } from "@/server/auth/session";
 import { can } from "@/server/authz/permissions";
 import { jsonResponse as json, sameOrigin, uploadContentLength, uploadFileName } from "@/server/http/upload-route";
+import { rateLimit } from "@/server/services/rate-limit";
 import { stageUpload } from "@/server/uploads/stage";
 
 // Streams one profile picture, association logo or home page portrait into staging, like the template uploads, but
@@ -16,6 +17,10 @@ export async function POST(request: NextRequest) {
   const { user, sessionId } = signedIn;
   if (user.mustChangePassword || !(can(user.role, "users.manage") || can(user.role, "associations.manage") || can(user.role, "content.manage") || can(user.role, "associations.profile"))) {
     return json(403, { message: "لا تملك صلاحية رفع الصور هنا." });
+  }
+  // shortcut: in-memory per-instance limit (single instance today); move to a shared store if scaled out.
+  if (!rateLimit(`image-upload:${user.id}`, 30, 10 * 60_000)) {
+    return json(429, { message: "تجاوزتم عدد الملفات المسموح برفعها مؤقتًا. حاولوا بعد قليل." });
   }
 
   const fileName = uploadFileName(request);

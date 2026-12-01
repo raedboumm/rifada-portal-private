@@ -1,5 +1,6 @@
 import "server-only";
 import { lastHijriMonths, hijriMonth } from "@/lib/format";
+import { can } from "@/server/authz/permissions";
 import { ForbiddenError, scopeRequests, type Actor } from "@/server/authz/scope";
 import { db } from "@/server/db";
 
@@ -176,7 +177,8 @@ export async function getByTrack(actor: Actor): Promise<{ rows: TrackRow[]; uncl
 export type WorkloadRow = { id: string; name: string; tracks: string[]; open: number; overdue: number };
 
 /** Open and overdue requests per active supervisor (management dashboards only). */
-export async function getWorkload(now: Date = new Date()): Promise<WorkloadRow[]> {
+export async function getWorkload(actor: Actor, now: Date = new Date()): Promise<WorkloadRow[]> {
+  if (!can(actor.role, "dashboard.management")) throw new ForbiddenError("dashboard.management");
   const [openIds, slaIds] = await Promise.all([statusIds(OPEN_KEYS), statusIds(SLA_KEYS)]);
   const [supervisors, open, overdue] = await Promise.all([
     db.user.findMany({

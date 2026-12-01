@@ -64,11 +64,14 @@ or from `.env.example`.**
 | `BETTER_AUTH_URL` | The public URL, **must start with `https://`** (for example `https://portal.example.gov.sa`). Session cookies are marked `Secure` only when this is https. |
 | `SEAL_PRIVATE_KEY` | Ed25519 key for electronic seals, written into `.env` by step 5 (first install only; never printed on screen). **Back it up safely.** Losing or replacing it makes every sealed document fail verification. |
 | `STORAGE_DIR` | An absolute path, for example `/var/lib/nps-portal/storage` |
+| `STAGING_BUDGET_MB` | Optional (default `2048`). Hard ceiling on total bytes held in upload staging — a backstop against disk exhaustion on the `STORAGE_DIR` volume (which also holds the database). Size it against the actual volume. |
 | `NODE_ENV` | Not in `.env`: the systemd unit below sets `production`. |
 | `TRUSTED_PROXY_HOPS` | `0`. The tested and supported setup is Caddy facing the internet directly. **If a load balancer or CDN must sit in front of Caddy, talk to the developers first:** the login rate limits and the audit log need extra configuration then. |
 | `SEED_ADMIN_USERNAME`, `SEED_ADMIN_PASSWORD`, `SEED_ADMIN_NAME` | Only needed once, for the first seed (step 6). Remove them from the server's `.env` afterwards. |
 
-Do **not** set `DEV_USERS_PASSWORD` or `TEST_DATABASE_URL` in production.
+Do **not** set `DEV_USERS_PASSWORD`, `TEST_DATABASE_URL` or `ENABLE_DEV_LOGIN` in production. The app
+refuses to start if `ENABLE_DEV_LOGIN` is set while `BETTER_AUTH_URL` is https (it mounts a
+passwordless mock sign-in, for local development only).
 
 ## 5. Install and build
 
@@ -166,9 +169,18 @@ portal.example.gov.sa {
 }
 ```
 
-The app already sends HSTS, `X-Frame-Options`, `nosniff` and `Referrer-Policy` headers. Open only
-ports 80 and 443 in the firewall; Caddy obtains the TLS certificate itself once the domain's DNS points
-to the server.
+**`request_body max_size` must agree with the platform's `uploads.maxFileMb` setting** (admin →
+settings; its maximum is 100 MB). The example 30 MB is the real cap: a file within the setting but
+above this limit is rejected by Caddy with a generic error instead of the app's Arabic message. Keep
+the two in step.
+
+The invitation link carries a single-use token in the path (`/register/<token>`). It is time-limited,
+single-use, `no-referrer` and `noindex`, but exclude that path from Caddy's access log, or confirm the
+access log's retention and permissions, so the token is not kept in cleartext.
+
+The app sends HSTS, a Content-Security-Policy, `X-Frame-Options`, `nosniff`, `Referrer-Policy`,
+`Permissions-Policy` and `Cross-Origin-Opener-Policy` headers. Open only ports 80 and 443 in the
+firewall; Caddy obtains the TLS certificate itself once the domain's DNS points to the server.
 
 ### Check the deployment
 
@@ -176,6 +188,8 @@ to the server.
 systemctl is-active mysql caddy nps-portal        # three times «active»
 ss -ltnp | grep -E ':3000|:3306'              # 127.0.0.1 only, for both
 curl -sI https://portal.example.gov.sa/login | head -1   # HTTP/2 200
+# The mock Nafath sign-in must NOT be mounted in production: this returns 404.
+curl -s -o /dev/null -w '%{http_code}\n' -X POST https://portal.example.gov.sa/api/auth/nafath-mock/start   # 404
 journalctl -u nps-portal --since -10min | grep -iE 'error|⨯'  # nothing
 ```
 
@@ -227,8 +241,12 @@ Agree these with the project owner. They are known gaps, not deployment mistakes
    (`src/server/uploads/scanner.ts` is a placeholder).
 3. **National Access (Nafath) sign-in is a mock.** It is switched off in production builds; the
    real integration has not been built.
-4. **Content-Security-Policy is report-only.** It is sent as `Content-Security-Policy-Report-Only`
-   and should be enforced once a nonce or hash policy has been tested.
+4. **Content-Security-Policy is enforced**, but it does not contain inline-script injection: Next
+   streams its RSC payload and the theme/text-size bootstraps as inline `<script>`, so `script-src`
+   allows `'unsafe-inline'`. It does block off-origin script/style/font/frame loads, object/embed,
+   `<base>` hijacking, cross-origin form posts and off-origin fetch/img exfiltration. A nonce-based
+   `script-src` needs dynamic rendering (it conflicts with `cacheComponents`) and is tracked
+   separately. Verify in staging with the browser console open that nothing needed is blocked.
 5. **Single process only** (in-memory rate limits and notification signals; see section 1).
 6. **Independent security test.** An internal code review was done on 2026-11-29 and its findings
    were fixed. An independent penetration test before go-live is still recommended.

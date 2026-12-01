@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import type { Actor } from "@/server/authz/scope";
+import { ForbiddenError, type Actor } from "@/server/authz/scope";
 import { getByProgram, getMonthly, getOverview, getWorkload } from "@/server/services/dashboard";
 import { listRequests, parseRequestListParams } from "@/server/services/requests/read";
 import { db, resetDatabase } from "../support/db";
@@ -102,7 +102,7 @@ describe("dashboard figures", () => {
     expect((await getMonthly(manager, 6, NOW)).map((m) => [m.count, m.decided])).toEqual(Array(6).fill([0, 0]));
     expect(await getMonthly(manager, 12, NOW)).toHaveLength(12);
     expect(await getByProgram(manager)).toEqual([]);
-    expect(await getWorkload(NOW)).toEqual([]);
+    expect(await getWorkload(manager, NOW)).toEqual([]);
   });
 
   it("match the database for the unit manager, leaving drafts out", async () => {
@@ -126,7 +126,12 @@ describe("dashboard figures", () => {
       [2, 1, 1],
       [2, 1, 1],
     ]);
-    expect(await getWorkload(NOW)).toEqual([expect.objectContaining({ id: f.supervisorId, open: 1, overdue: 1, tracks: ["المسار الأول"] })]);
+    expect(await getWorkload(f.manager, NOW)).toEqual([expect.objectContaining({ id: f.supervisorId, open: 1, overdue: 1, tracks: ["المسار الأول"] })]);
+  });
+
+  it("refuses a supervisor the management workload", async () => {
+    const f = await fixtures();
+    await expect(getWorkload(f.supervisor, NOW)).rejects.toBeInstanceOf(ForbiddenError);
   });
 
   it("stay inside a supervisor's tracks", async () => {

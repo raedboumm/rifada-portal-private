@@ -40,6 +40,8 @@ export interface StorageService {
   readSidecar<T>(key: string): Promise<T | null>;
   /** Removes staging files (and sidecars) older than `maxAgeMs`. */
   cleanupStaging(maxAgeMs: number, now?: number): Promise<number>;
+  /** Total bytes currently held in staging (data files only; sidecars excluded). */
+  stagingBytes(): Promise<number>;
 }
 
 export function isStorageKey(key: string): boolean {
@@ -167,6 +169,26 @@ export class LocalDiskStorage implements StorageService {
       }
     }
     return removed;
+  }
+
+  async stagingBytes(): Promise<number> {
+    const dir = path.join(this.root, "staging");
+    let names: string[];
+    try {
+      names = await readdir(dir);
+    } catch {
+      return 0;
+    }
+    let total = 0;
+    for (const name of names) {
+      if (!/^[a-f0-9]{32}$/.test(name)) continue;
+      try {
+        total += (await stat(path.join(dir, name))).size;
+      } catch {
+        // Already gone (consumed meanwhile).
+      }
+    }
+    return total;
   }
 }
 

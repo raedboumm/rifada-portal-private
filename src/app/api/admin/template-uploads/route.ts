@@ -2,6 +2,7 @@ import type { NextRequest } from "next/server";
 import { userFromRequest } from "@/server/auth/session";
 import { can } from "@/server/authz/permissions";
 import { jsonResponse as json, sameOrigin, uploadContentLength, uploadFileName } from "@/server/http/upload-route";
+import { rateLimit } from "@/server/services/rate-limit";
 import { stageUpload } from "@/server/uploads/stage";
 
 // Streams one template file into staging (D-063, D-064). The raw file is the request body; its
@@ -14,6 +15,9 @@ export async function POST(request: NextRequest) {
   if (!signedIn) return json(401, { message: "انتهت الجلسة؛ سجّل الدخول مرة أخرى." });
   const { user, sessionId } = signedIn;
   if (user.mustChangePassword || !can(user.role, "content.manage")) return json(403, { message: "لا تملك صلاحية رفع الملفات هنا." });
+  if (!rateLimit(`template-upload:${user.id}`, 20, 10 * 60_000)) {
+    return json(429, { message: "تجاوزتم عدد الملفات المسموح برفعها مؤقتًا. حاولوا بعد قليل." });
+  }
 
   const fileName = uploadFileName(request);
   if (fileName === null) return json(400, { message: "اسم الملف غير صالح." });
