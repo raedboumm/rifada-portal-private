@@ -55,7 +55,7 @@ describe("draft privacy (change 19)", () => {
       const search = await listRequests(actor, params("scope", { q: "مسودة سرية" }), "scope");
       expect(search.total, role).toBe(0);
     }
-    expect((await getWorkload()).every((row) => row.open === 0)).toBe(true);
+    expect((await getWorkload(w.actors.manager)).every((row) => row.open === 0)).toBe(true);
     // Its own association sees it.
     expect((await getRequestDetail(w.actors.officer, draft))?.title).toBe("مسودة سرية للجمعية");
     expect((await listRequests(w.actors.officer, params("mine"), "mine")).total).toBe(1);

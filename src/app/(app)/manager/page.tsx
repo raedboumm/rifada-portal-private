@@ -9,8 +9,10 @@ import { PageBand } from "@/components/layout/page-band";
 import { buttonClasses } from "@/components/ui/button";
 import { PrintButton } from "@/components/ui/print-button";
 import { Alert } from "@/components/ui/surface";
+import { ForbiddenPage } from "@/components/states/forbidden-page";
 import { daysPhrase, formatNumber, greeting, requestsPhrase } from "@/lib/format";
 import { requireUser } from "@/server/auth/session";
+import { can } from "@/server/authz/permissions";
 import { db } from "@/server/db";
 import { getByProgram, getByTrack, getMonthly, getOverview, getWorkload, MONTH_RANGES } from "@/server/services/dashboard";
 import { getSetting } from "@/server/settings/read";
@@ -22,6 +24,7 @@ const UNASSIGNED = `${REQUESTS}?supervisor=none`;
 
 export default async function ManagerDashboard({ searchParams }: PageProps<"/manager">) {
   const user = await requireUser();
+  if (!can(user.role, "dashboard.management")) return <ForbiddenPage />;
   const now = new Date();
   const asked = Number((await searchParams).months);
   const range = (MONTH_RANGES as readonly number[]).includes(asked) ? asked : 6;
@@ -30,7 +33,7 @@ export default async function ManagerDashboard({ searchParams }: PageProps<"/man
     getMonthly(user, range, now),
     getByProgram(user),
     getByTrack(user),
-    getWorkload(now),
+    getWorkload(user, now),
     getSetting("sla.workingDays"),
     // Evaluated and signed by the supervisor, waiting for the final approval (D-116).
     db.request.count({ where: { status: { key: "UNDER_REVIEW" }, reviewStage: "MANAGER" } }),

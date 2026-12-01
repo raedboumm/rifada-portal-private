@@ -134,9 +134,19 @@ export async function createInvitation(actor: Actor, input: InviteInput, now: Da
 export async function startSelfRegistration(input: InviteInput, now: Date = new Date()): Promise<Result<{ token: string }>> {
   const mine = await db.associationRegistration.findFirst({
     where: { status: "INVITED", invitedById: null, licenseNumber: input.licenseNumber, contactEmail: input.contactEmail, inviteExpiresAt: { gt: now } },
-    select: { inviteToken: true },
+    select: { id: true, inviteToken: true },
   });
-  if (mine?.inviteToken) return { ok: true, token: mine.inviteToken };
+  if (mine?.inviteToken) {
+    // The link is handed back on licence + e-mail alone; record it so a takeover attempt is visible.
+    await audit({
+      actorId: null,
+      action: "registration.link_reopened",
+      entityType: "AssociationRegistration",
+      entityId: mine.id,
+      after: { licenseNumber: input.licenseNumber },
+    });
+    return { ok: true, token: mine.inviteToken };
+  }
   const result = await issueInvitation(null, input, now);
   if (result.ok) return { ok: true, token: result.token };
   // The admin wording points to «طلبات تسجيل الجمعيات»; the association follows its application instead.

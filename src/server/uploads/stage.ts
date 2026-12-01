@@ -30,13 +30,20 @@ export type StagedMeta = {
 
 export type StageResult =
   | { ok: true; uploadId: string; fileName: string; size: number; mime: string }
-  | { ok: false; status: 400 | 413 | 415; message: string };
+  | { ok: false; status: 400 | 413 | 415 | 503; message: string };
 
 const MB = 1024 * 1024;
+
+// Backstop against a flood of staged uploads filling the volume that also holds the database. The
+// per-route rateLimit() is the first line; this is the hard ceiling. Override with STAGING_BUDGET_MB.
+const STAGING_BUDGET_BYTES = Number(process.env.STAGING_BUDGET_MB || 2048) * MB;
 
 /**
  * Validates and stages one upload. `declaredMime` is the request's Content-Type; `contentLength`
  * (if sent) is checked before reading. Nothing is kept when any check fails.
+ *
+ * Invariant: every route that calls this must rate-limit the caller first (per-user or per-client),
+ * because a staged file occupies disk for up to STAGING_TTL_MS. STAGING_BUDGET_BYTES is the backstop.
  */
 export async function stageUpload(input: {
   uploaderId: string;
@@ -74,6 +81,9 @@ export async function stageUpload(input: {
 
   const storage = getStorage();
   await storage.cleanupStaging(STAGING_TTL_MS);
+  if ((await storage.stagingBytes()) + maxBytes > STAGING_BUDGET_BYTES) {
+    return { ok: false, status: 503, message: "تعذّر استقبال الملف حاليًا؛ حاولوا بعد قليل." };
+  }
   let written;
   try {
     written = await storage.writeStaging(input.body, maxBytes);

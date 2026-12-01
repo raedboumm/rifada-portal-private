@@ -1,4 +1,5 @@
 import "server-only";
+import "@/server/env";
 import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { nextCookies } from "better-auth/next-js";
@@ -99,8 +100,10 @@ export const auth = betterAuth({
   plugins: [
     // Association accounts sign in with their licence number, which may be one or two digits (D-154).
     username({ minUsernameLength: 1, maxUsernameLength: 40, displayUsername: false }),
-    // MOCK sign-in by national ID alone: never mounted in production builds (SECURITY.md), the hidden button is not enough.
-    ...(process.env.NODE_ENV === "production" ? [] : [nafathMock()]),
+    // MOCK sign-in by national ID alone (SECURITY.md). Two independent conditions: NODE_ENV alone
+    // must never be able to enable a passwordless sign-in. src/server/env.ts refuses to boot if
+    // ENABLE_DEV_LOGIN is set on an https deployment.
+    ...(process.env.NODE_ENV !== "production" && process.env.ENABLE_DEV_LOGIN === "1" ? [nafathMock()] : []),
     // Must stay last so server actions can set auth cookies.
     nextCookies(),
   ],

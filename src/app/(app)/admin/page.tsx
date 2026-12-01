@@ -11,9 +11,11 @@ import { PageBand } from "@/components/layout/page-band";
 import { buttonClasses } from "@/components/ui/button";
 import { DateDisplay } from "@/components/ui/date-display";
 import { Panel, PanelHeader } from "@/components/ui/surface";
+import { ForbiddenPage } from "@/components/states/forbidden-page";
 import { auditActionLabel } from "@/lib/audit-labels";
 import { formatNumber, greeting } from "@/lib/format";
 import { requireUser } from "@/server/auth/session";
+import { can } from "@/server/authz/permissions";
 import { ROLE_LABELS, ROLES } from "@/server/authz/roles";
 import { db } from "@/server/db";
 import { getByProgram, getByTrack, getOverview } from "@/server/services/dashboard";
@@ -24,16 +26,20 @@ const REQUESTS = "/admin/requests";
 
 export default async function AdminDashboard() {
   const user = await requireUser();
+  if (!can(user.role, "dashboard.management")) return <ForbiddenPage />;
   const now = new Date();
   const [overview, usersByRole, associations, recentAudit, byProgram, byTrack] = await Promise.all([
     getOverview(user, now),
     db.user.groupBy({ by: ["role"], where: { isActive: true }, _count: { _all: true } }),
     db.association.count({ where: { isActive: true } }),
-    db.auditLog.findMany({
-      orderBy: { createdAt: "desc" },
-      take: 8,
-      select: { id: true, action: true, createdAt: true, actor: { select: { name: true } } },
-    }),
+    // Reading the audit log needs audit.read (SUPER_ADMIN only); other management roles see no activity.
+    can(user.role, "audit.read")
+      ? db.auditLog.findMany({
+          orderBy: { createdAt: "desc" },
+          take: 8,
+          select: { id: true, action: true, createdAt: true, actor: { select: { name: true } } },
+        })
+      : Promise.resolve([]),
     getByProgram(user),
     getByTrack(user),
   ]);

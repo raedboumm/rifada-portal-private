@@ -22,6 +22,8 @@ export default defineConfig({
       DATABASE_URL: process.env.TEST_DATABASE_URL ?? "",
       BETTER_AUTH_URL: "http://localhost:3000",
       BETTER_AUTH_SECRET: "test-secret-test-secret-test-secret-0123456789",
+      // The mock Nafath sign-in plugin is gated on this (src/server/auth/auth.ts); its tests need it mounted.
+      ENABLE_DEV_LOGIN: "1",
       // A throwaway seal key per run (D-121); never the development or production key.
       SEAL_PRIVATE_KEY: generateKeyPairSync("ed25519").privateKey.export({ format: "der", type: "pkcs8" }).toString("base64"),
     },

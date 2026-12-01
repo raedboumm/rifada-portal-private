@@ -62,6 +62,11 @@ export async function startRegistrationAction(formData: FormData): Promise<Start
   if (!rateLimit(`registration-start:${await clientKey()}`, 5, 60 * 60 * 1000)) return { ok: false, message: TOO_MANY };
   const parsed = inviteSchema.safeParse(raw);
   if (!parsed.success) return { ok: false, message: "راجعوا الحقول المشار إليها.", errors: fieldErrors(parsed.error) };
+  // Per-licence cap: the per-client limit above is sidestepped from another IP, and the link is
+  // handed back on licence + e-mail alone (registration.link_reopened), so bound guesses per licence.
+  if (!rateLimit(`registration-start-license:${parsed.data.licenseNumber}`, 3, 24 * 60 * 60 * 1000)) {
+    return { ok: false, message: TOO_MANY };
+  }
   const result = await startSelfRegistration(parsed.data);
   if (!result.ok) return { ok: false, message: result.message ?? "راجعوا الحقول المشار إليها.", errors: result.errors };
   revalidatePath("/admin/registrations");

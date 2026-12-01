@@ -24,8 +24,10 @@ async function clientKey(): Promise<string> {
   return clientIp(await headers());
 }
 
+// Stays generic (no account enumeration). The email transport is a no-op in production until one is
+// wired (docs/DEPLOYMENT.md §12.1), so the copy also points to the unit; see docs/COPY-REVIEW.md.
 const GENERIC_RESET_MESSAGE =
-  "إن كان الحساب مسجلًا ولديه بريد إلكتروني معتمد فستصله رسالة تتضمن رابط إعادة التعيين خلال دقائق.";
+  "إن كان الحساب مسجلًا ولديه بريد إلكتروني معتمد فسيصله رابط إعادة التعيين خلال دقائق. وإن لم تصلكم الرسالة فتواصلوا مع الوحدة الإشرافية لإعادة تعيين كلمة المرور.";
 
 export async function requestPasswordResetAction(_: FormState, formData: FormData): Promise<FormState> {
   const parsed = forgotPasswordSchema.safeParse({ username: formData.get("username") });
