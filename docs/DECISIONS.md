@@ -1693,6 +1693,9 @@ development databases are recreated and reseeded. What changed because MySQL lac
 - Free text is `TEXT`; keys, foreign keys and indexed columns stay `VARCHAR(191)`, e-mails `VARCHAR(254)`.
 - Advisory locks became row locks in `app_locks` (`lockName`), held until the transaction ends.
 - Counters use `INSERT … ON DUPLICATE KEY UPDATE` and read the row back inside the same transaction.
+- Transactions run at READ COMMITTED (`src/server/db.ts`), as under Postgres: the services read after taking a
+  lock or claiming a row and must see what the previous holder committed. MySQL's default REPEATABLE READ
+  let two simultaneous submissions pick the same supervisor (test in `requests-workflow.test.ts`).
 - Search relies on the case-insensitive `utf8mb4_unicode_ci` collation the migrations give every table, instead of `mode: "insensitive"`.
 - Live notifications (D-111) travel through an in-process event bus instead of `LISTEN/NOTIFY`, so the
   app runs as one Node process (it already had to, for the in-memory rate limits).
