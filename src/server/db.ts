@@ -37,7 +37,9 @@ function mysqlAdapter(connectionString: string) {
 function createClient() {
   const connectionString = process.env.DATABASE_URL;
   if (!connectionString) throw new Error("DATABASE_URL is not set");
-  return new PrismaClient({ adapter: mysqlAdapter(connectionString) });
+  // The services were written for READ COMMITTED (Postgres): a read after a lock or claim must see the
+  // previous holder's commit, which MySQL's default REPEATABLE READ snapshot hides (D-157).
+  return new PrismaClient({ adapter: mysqlAdapter(connectionString), transactionOptions: { isolationLevel: "ReadCommitted" } });
 }
 
 // Reuse one client across hot reloads in development, unless `prisma generate` has replaced the

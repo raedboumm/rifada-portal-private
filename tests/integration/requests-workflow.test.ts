@@ -385,6 +385,18 @@ describe("automatic assignment", () => {
     expect((await db.request.findUniqueOrThrow({ where: { id: d.id } })).assignedSupervisorId).toBe(w.users.supervisor.id);
   });
 
+  it("spreads simultaneous submissions on one track across idle supervisors (D-157, READ COMMITTED)", async () => {
+    const ids = [await newDraft(w), await newDraft(w)];
+    for (const id of ids) {
+      expect((await saveDraft(w.actors.officer, id, validDraft())).ok).toBe(true);
+      await attachPlan(w.actors.officer, id);
+    }
+    const results = await Promise.all(ids.map((id) => submitRequest(w.actors.officer, id)));
+    expect(results.every((r) => r.ok)).toBe(true);
+    const rows = await db.request.findMany({ where: { id: { in: ids } }, select: { assignedSupervisorId: true } });
+    expect(new Set(rows.map((r) => r.assignedSupervisorId))).toEqual(new Set([w.users.supervisor.id, w.users.supervisor2.id]));
+  });
+
   it("ignores inactive supervisors and leaves the request unassigned when nobody is available", async () => {
     await db.user.updateMany({ where: { id: { in: [w.users.supervisor.id, w.users.supervisor2.id] } }, data: { isActive: false } });
     const { id } = await submittedRequest(w);

@@ -1693,7 +1693,7 @@ development databases are recreated and reseeded. What changed because MySQL lac
 - Free text is `TEXT`; keys, foreign keys and indexed columns stay `VARCHAR(191)`, e-mails `VARCHAR(254)`.
 - Advisory locks became row locks in `app_locks` (`lockName`), held until the transaction ends.
 - Counters use `INSERT … ON DUPLICATE KEY UPDATE` and read the row back inside the same transaction.
-- Search relies on the case-insensitive `utf8mb4_0900_ai_ci` collation instead of `mode: "insensitive"`.
+- Search relies on the case-insensitive `utf8mb4_unicode_ci` collation the migrations give every table, instead of `mode: "insensitive"`.
 - Live notifications (D-111) travel through an in-process event bus instead of `LISTEN/NOTIFY`, so the
   app runs as one Node process (it already had to, for the in-memory rate limits).
 - Tests truncate every table with foreign-key checks off. `prisma migrate dev` needs a MySQL user that

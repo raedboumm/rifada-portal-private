@@ -2,7 +2,7 @@
 // workflow state with status history, assignments and comments. Every record is flagged isDemo
 // (removed by the demo wipe). Needs the base seed and `db:seed:dev-users` to have run first.
 // Passwords come from DEV_USERS_PASSWORD; nothing is hard-coded. Safe to re-run: it does nothing
-// if the demo associations already exist. Run with `npm run db:seed:demo-data`.
+// if the demo associations already exist. Run with `npx tsx prisma/seed/demo-data.ts`.
 
 import "dotenv/config";
 import { PrismaMariaDb } from "@prisma/adapter-mariadb";
@@ -43,6 +43,7 @@ const REQUESTS: Plan[] = [
 ];
 
 async function main() {
+  if (process.env.NODE_ENV === "production") throw new Error("Demo data is never created with NODE_ENV=production.");
   const password = process.env.DEV_USERS_PASSWORD;
   if (!password || password.length < 10) throw new Error("Set DEV_USERS_PASSWORD (10+ characters) in .env.");
 

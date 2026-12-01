@@ -39,24 +39,33 @@ CREATE USER 'rifada'@'localhost' IDENTIFIED BY '<password>';
 GRANT ALL PRIVILEGES ON rifada.* TO 'rifada'@'localhost';
 ```
 
-Searches rely on the default case-insensitive collation (`utf8mb4_0900_ai_ci`); do not change it.
-Keep MySQL on `127.0.0.1` or a private network.
+The tables set their own case-insensitive collation (`utf8mb4_unicode_ci`, from the migrations); searches
+and unique names rely on it, so do not change the tables' collation.
+
+Keep MySQL listening on `127.0.0.1` only (Ubuntu's default; check with `ss -ltnp | grep 3306`). This
+guide's tested setup is MySQL on the same server as the app. **If the database must run on another host
+or as a managed service, MySQL connections then need TLS: agree the connection settings with the
+developers before go-live** (do not use `allowPublicKeyRetrieval` over a network).
+
+Optional hardening: create a second account with these privileges for `prisma migrate deploy` only,
+and give the app's account just `SELECT, INSERT, UPDATE, DELETE ON rifada.*`; the app runs no schema
+changes itself.
 
 ## 4. Environment variables
 
-Create the production `.env` in the app folder on the server only (`chmod 600`, owned by the app
-user). **Generate every secret fresh for production. Never reuse a value from a developer machine
+Create the production `.env` in the app folder on the server only, readable by the app user alone
+(mode 600; the commands in step 5 create it that way). **Generate every secret fresh for production. Never reuse a value from a developer machine
 or from `.env.example`.**
 
 | Variable | Value |
 |---|---|
-| `DATABASE_URL` | `mysql://rifada:<password>@127.0.0.1:3306/rifada?allowPublicKeyRetrieval=true`. **Keep `?allowPublicKeyRetrieval=true`:** MySQL 8's default password method needs it for the app's first login after every MySQL restart (without it the app fails with `RSA public key is not available client side`). It is safe on `127.0.0.1`; for a database on another host, keep it on a private network. |
+| `DATABASE_URL` | `mysql://rifada:<password>@127.0.0.1:3306/rifada?allowPublicKeyRetrieval=true`. **Keep `?allowPublicKeyRetrieval=true`:** MySQL 8's default password method needs it for the app's first login after every MySQL restart (without it the app fails with `RSA public key is not available client side`). It is safe on `127.0.0.1` only; see step 3 for a database on another host. |
 | `BETTER_AUTH_SECRET` | A long random string: `openssl rand -base64 48` |
 | `BETTER_AUTH_URL` | The public URL, **must start with `https://`** (for example `https://portal.example.gov.sa`). Session cookies are marked `Secure` only when this is https. |
-| `SEAL_PRIVATE_KEY` | Ed25519 key for electronic seals: after `npm ci` (step 5), run `sudo -u rifada npm run -s seal:keygen` and paste the key it prints into `.env`. **Back it up safely.** Losing or replacing it makes every sealed document fail verification. |
+| `SEAL_PRIVATE_KEY` | Ed25519 key for electronic seals, written into `.env` by step 5 (first install only; never printed on screen). **Back it up safely.** Losing or replacing it makes every sealed document fail verification. |
 | `STORAGE_DIR` | An absolute path, for example `/var/lib/rifada/storage` |
-| `NODE_ENV` | `production` (set in the systemd unit below) |
-| `TRUSTED_PROXY_HOPS` | `0` with one Caddy in front. Add 1 for each extra proxy or load balancer in front of Caddy. |
+| `NODE_ENV` | Not in `.env`: the systemd unit below sets `production`. |
+| `TRUSTED_PROXY_HOPS` | `0`. The tested and supported setup is Caddy facing the internet directly. **If a load balancer or CDN must sit in front of Caddy, talk to the developers first:** the login rate limits and the audit log need extra configuration then. |
 | `SEED_ADMIN_USERNAME`, `SEED_ADMIN_PASSWORD`, `SEED_ADMIN_NAME` | Only needed once, for the first seed (step 6). Remove them from the server's `.env` afterwards. |
 
 Do **not** set `DEV_USERS_PASSWORD` or `TEST_DATABASE_URL` in production.
@@ -67,12 +76,14 @@ As the app user (for example `rifada`), from a fresh clone of `main`:
 
 ```bash
 sudo useradd --system --create-home --shell /usr/sbin/nologin rifada
-sudo mkdir -p /opt/rifada /var/lib/rifada/storage && sudo chown rifada:rifada /opt/rifada /var/lib/rifada/storage
+sudo install -d -o rifada -g rifada -m 750 /opt/rifada
+sudo install -d -o rifada -g rifada -m 700 /var/lib/rifada /var/lib/rifada/storage
 sudo -u rifada git clone <repo-url> /opt/rifada/app
 cd /opt/rifada/app
-# write .env here (step 4)
+sudo -u rifada install -m 600 /dev/null .env
+sudo -u rifada nano .env                  # fill in step 4's variables (leave SEAL_PRIVATE_KEY out)
 sudo -u rifada npm ci                     # also generates the Prisma client
-sudo -u rifada npm run -s seal:keygen     # paste the key into .env as SEAL_PRIVATE_KEY (first install only)
+sudo -u rifada sh -c 'npm run -s seal:keygen >> .env'   # first install only: adds SEAL_PRIVATE_KEY
 sudo -u rifada npx prisma migrate deploy  # creates or updates the tables
 sudo -u rifada npm run build
 ```
@@ -89,8 +100,9 @@ This loads the taxonomy, statuses and attachment types, and creates the first su
 `SEED_ADMIN_*`. That account must choose a new password at first login. Then remove `SEED_ADMIN_*`
 from the server's `.env`.
 
-**Never run these against production:** `db:seed:dev-users`, `db:seed:dev-templates`,
-`db:seed:showcase`, `db:seed:rich-demo` (demo data; each refuses `NODE_ENV=production`) and
+**Never run these on the production server:** `db:seed:dev-users`, `db:seed:dev-templates`,
+`db:seed:showcase`, `db:seed:rich-demo`, `prisma/seed/demo-data.ts` (demo data; their production guard
+only works when `NODE_ENV=production` is set in the shell, which `sudo -u rifada` does not do) and
 **`db:reset`, which drops the whole database** and has no production guard of its own.
 (`db:seed:descriptions` only fills empty programme descriptions and is safe.)
 
@@ -107,11 +119,19 @@ After=network.target mysql.service
 User=rifada
 WorkingDirectory=/opt/rifada/app
 Environment=NODE_ENV=production
-ExecStart=/usr/bin/npm run start -- -H 127.0.0.1 -p 3000
+ExecStart=/usr/bin/node node_modules/next/dist/bin/next start -H 127.0.0.1 -p 3000
 Restart=on-failure
+UMask=0077
 NoNewPrivileges=true
-ProtectSystem=full
-ReadWritePaths=/var/lib/rifada/storage
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+ReadWritePaths=/var/lib/rifada/storage -/opt/rifada/app/.next/cache
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+CapabilityBoundingSet=
 
 [Install]
 WantedBy=multi-user.target
@@ -122,7 +142,8 @@ sudo systemctl daemon-reload && sudo systemctl enable --now rifada
 journalctl -u rifada -f    # logs
 ```
 
-`-H 127.0.0.1` keeps port 3000 off the network; only Caddy reaches it. Check with
+The running app can write only to `STORAGE_DIR` and Next's cache; its code, `.env` and the rest of the
+system are read-only to it. `-H 127.0.0.1` keeps port 3000 off the network; only Caddy reaches it. Check with
 `ss -ltnp | grep 3000`: it must show `127.0.0.1:3000`, not `0.0.0.0` or `*`.
 
 ## 8. Reverse proxy (Caddy)
@@ -153,7 +174,7 @@ to the server.
 
 ```bash
 systemctl is-active mysql caddy rifada        # three times «active»
-ss -ltnp | grep 3000                          # 127.0.0.1:3000 only
+ss -ltnp | grep -E ':3000|:3306'              # 127.0.0.1 only, for both
 curl -sI https://portal.example.gov.sa/login | head -1   # HTTP/2 200
 journalctl -u rifada --since -10min | grep -iE 'error|⨯'  # nothing
 ```
@@ -176,8 +197,13 @@ sudo systemctl restart rifada
 ## 10. Backups
 
 Back up all three together, on a schedule, and test a restore:
-1. The MySQL database (`mysqldump --single-transaction --routines rifada`).
-2. The `STORAGE_DIR` folder (the database only holds keys pointing into it).
+1. The MySQL database, into a folder only root can read (the dump holds personal data and password
+   hashes; encrypt any copy that leaves the server):
+   ```bash
+   sudo install -d -m 700 /var/backups/rifada
+   sudo sh -c 'umask 077; mysqldump --single-transaction --routines rifada | gzip > /var/backups/rifada/db-$(date +%F).sql.gz'
+   ```
+2. The `STORAGE_DIR` folder (the database only holds keys pointing into it), with the same care.
 3. The production `.env`, above all `SEAL_PRIVATE_KEY` and `BETTER_AUTH_SECRET`. Keep it in a
    secrets vault, not next to the database backup.
 
