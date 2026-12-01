@@ -1,5 +1,5 @@
 {
-  "name": "rifada-portal",
+  "name": "supervision-portal",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -64,5 +64,8 @@
     "typescript": "6.0.3",
     "vite-tsconfig-paths": "6.1.1",
     "vitest": "5.0.5"
+  },
+  "overrides": {
+    "effect": "3.22.5"
   }
 }

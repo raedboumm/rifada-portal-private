@@ -25,12 +25,12 @@ need administrator rights to enable it. npm with a lockfile gives the same repro
 
 **D-003 Better Auth specifics.**
 - Better Auth requires an email per user. Accounts created without one get
-  `<username>@no-email.rifada.invalid` (reserved TLD, never deliverable). Password reset by email is
+  `<username>@no-email.invalid` (reserved TLD, never deliverable). Password reset by email is
   only possible once a real email is recorded; the dev email service logs the link to the console.
 - Accounts are created by writing the `users` row plus a `credential` account directly
   (`src/server/auth/users.ts`), because public sign-up is disabled.
 - Disabled endpoints: sign-up, username availability (prevents enumeration), update-user,
-  change-email, delete-user, set-password, social linking. Profile changes will go through Rifada's
+  change-email, delete-user, set-password, social linking. Profile changes will go through the portal's
   own audited actions.
 - Rate limits: sign-in 5/min per IP, password reset request 3/5 min, reset 5/5 min, change 5/5 min,
   mock Nafath 5/min. Server actions that call `auth.api` directly also use an in-memory limiter
@@ -74,7 +74,7 @@ both themes.
 **D-010 Logo.** One config file, `src/config/brand.ts`. Light surfaces use the colour PNG; dark mode
 and deep-green surfaces use the white @4x PNG. Images are never recoloured.
 
-**D-011 Database for tests.** A second database, `rifada_test`, is created by the Postgres init script.
+**D-011 Database for tests.** A second database, `<name>_test`, is created by the Postgres init script.
 The test runner applies migrations to it and truncates tables between tests; it refuses to run if the
 test URL equals the development URL. Postgres is exposed on port 5433 to avoid clashing with local
 database servers.
@@ -119,7 +119,7 @@ left-to-right marks. To be applied to the real app with the chosen direction.
 Latin subsets, variable weight) replaces IBM Plex Sans Arabic and Noto Kufi Arabic in the app; the
 lab keeps its own copies. Cairo's Arabic-Indic digits are proportional (250 to 678 units wide) and
 the font has no `tnum` feature, so `font-variant-numeric` cannot align them. With the owner's
-approval a digits-only face, "Rifada Cairo Tabular Digits", is derived from Cairo by
+approval a digits-only face, "Cairo Tabular Digits", is derived from Cairo by
 `scripts/fonts/build_tabular_digits.py` (fontTools): static instances at 400/500/600/700, every
 digit on one common width with its ink centred, separators unchanged. The first build used the
 widest digit's width (678 units at 400), which left ١ and ٠ floating apart in times such as ٤:١١ م
@@ -696,7 +696,7 @@ deleting and refuses paths outside its `--root`, the project folder and real `no
 (tested in `tests/unit/safe-remove.test.ts`).
 
 **D-092 Design handoff v2 replaces direction C (2026-10-25, owner's request).** The Presidency's
-reviewer approved the design handoff (`design_handoff_rifada_platform`, private), aligned with
+reviewer approved the design handoff (private), aligned with
 prh.gov.sa, and the owner asked for it across the whole platform, with a public home page that
 carries the Presidency's strategy. Choices made with the owner:
 - **Scope:** the whole platform. The token names stayed and only their values changed, so screens
@@ -706,7 +706,7 @@ carries the Presidency's strategy. Choices made with the owner:
   colours to ink inside it, and `.band-scope` restores them on green elements, so content written for
   the former green band needed no rewrite. Key figures moved below the head as cards.
 - **Font:** Cairo is kept (the handoff's IBM Plex Sans Arabic was not adopted).
-- **Logos and photographs are committed.** The handoff's Rifada and Presidency logos are in
+- **Logos and photographs are committed.** The handoff's platform and Presidency logos are in
   `public/brand/` and the placeholder marks are removed. The Haramain photographs on the home page
   come from the strategy outline (`public/images/haramain/`). The official vector logos are still
   to be requested.
@@ -789,7 +789,7 @@ rendered on a temporary page (light and dark, later deleted) and chosen by the o
   items at 60% white with a not-allowed cursor, 44px call-to-action; icons hide from 1024 to 1279px
   so the super admin's seven items fit (measured with no overflow at 1024, 1280, 1366, 1440 and
   1920px for all roles).
-- **Logos (option A):** the Rifada identity leads at the header start; the Presidency's logo sits
+- **Logos (option A):** the platform's identity leads at the header start; the Presidency's logo sits
   on the far side after the user tools with a hairline and clear space, on a padded white plate in
   dark mode, hidden below 640px. A class conflict had kept it visible on phones; it is now wrapped.
 - **Timeline:** one shared diamond timeline (`src/components/ui/timeline.tsx`, from direction C)
@@ -1038,7 +1038,7 @@ added the same day (D-107). The phone drawer keeps its text size and sign-out.
 
 **D-107 High contrast (2026-10-28, owner's request).** «التباين العالي» (تشغيل / إيقاف) in the
 accessibility panel sets `data-contrast="high"` on the root, kept on the device
-(`rifada-contrast`) and applied before first paint like the theme. `tokens.css` overrides the tokens
+(`portal-contrast`) and applied before first paint like the theme. `tokens.css` overrides the tokens
 on top of either theme: black (or white) text, near-black muted text, darker greens, gold and
 status colours in light, lighter ones in dark, visible borders and a black (gold in dark) focus
 ring. Screen only.
@@ -1414,17 +1414,12 @@ icon tile (required), a tone and a caption, and links to its filtered list where
 inactive and officer-less associations; active supervisors and officers). `KpiTone` gains `neutral`.
 
 **D-133 The product name is dropped; the logo is the Presidency's (owner's decision, 2026-11-03).** The
-platform is no longer called «رفادة»; it goes by «الوحدة الإشرافية على المنظمات غير الربحية»
-(`brand.unitShortName`), replacing `brand.productName` and `brand.systemName`. Logos stay wherever they
+platform no longer has a product name of its own; it goes by the unit's name (`brand.unitName`, D-158), replacing `brand.productName` and `brand.systemName`. Logos stay wherever they
 were (header, login panel, footer, print letterhead, favicon, browser notifications), all showing the
 Presidency's logo through `brand.logo` and `<Logo>`. The header shows the logo and, from lg, the name.
-The form card on the login page loses its «منصة رفادة» eyebrow, which would only have repeated the
+The form card on the login page loses its product-name eyebrow, which would only have repeated the
 name beside the panel; the letterhead loses its product line; the document's footer and seal note name
-the unit. The full official name with «بالحرمين الشريفين» (home hero, login panel, letterhead) is
-unchanged. "rifada" remains only as an internal code name, never shown to users: repo and package name,
-database names, `no-email.rifada.invalid` placeholder addresses, the notification channel, browser
-storage keys, the digit font's family name and the logo file names in `public/brand/`. Renaming those
-would need data migrations and would reset saved preferences for no visible gain.
+the unit. (The two forms of the unit's name, short and full, became one official name in D-158.) The former product name first survived as an internal code name; D-158 removed it.
 
 **D-134 Hijri dates only; the page head mark; figures follow the filter (owner's review, 2026-11-03).**
 (1) The platform shows Hijri dates only: the Gregorian date is removed from `<DateDisplay>` (whose
@@ -1433,7 +1428,7 @@ would need data migrations and would reset saved preferences for no visible gain
 month and year from selects, because browsers have no Hijri calendar; it replaces the native pickers
 in the request wizard and the audit filter. A hidden input still submits YYYY-MM-DD, and dates are
 still stored in UTC, so the server's rules and existing data are unchanged. (2) The page head's faint
-arch was briefly replaced by `<RifedaMark>` («رفادة»); at the owner's request the ogee arch is back
+arch was briefly replaced by the former product mark; at the owner's request the ogee arch is back
 (`<ArchOutline>`, 7% opacity), so the name no longer shows anywhere (D-133 holds in full). (3) Figures that filter their own page's table now show which filter is on:
 `<BandFigures params>` turns the matching tile green instead of always the first
 (`selectedFigureIndex`), as the request lists do (D-130). Applies to associations (admin, manager),
@@ -1701,3 +1696,18 @@ development databases are recreated and reseeded. What changed because MySQL lac
   app runs as one Node process (it already had to, for the in-memory rate limits).
 - Tests truncate every table with foreign-key checks off. `prisma migrate dev` needs a MySQL user that
   can create the shadow database.
+
+**D-158 The unit's official name and address; the code name is gone (owner's request, 2026-12-01).**
+The unit is officially «وحدة إشرافية للإشراف الفني على المنظمات غير الربحية», and that one name replaces
+both earlier forms (the short «الوحدة الإشرافية على المنظمات غير الربحية» and the full one with
+«بالحرمين الشريفين»): header, page titles, home hero, login panel, letterhead, document footer, emails.
+`brand.unitShortName` is removed; `brand.unitName` is the only name. The login panel breaks it before
+«على المنظمات». The unit's address, `nps@prh.gov.sa` (`brand.email`), is shown in the public footer.
+Running text keeps «الوحدة الإشرافية» where it refers to the unit. The former product code name is
+removed from the code and the documents: package name, comments, browser storage keys (`portal-theme`,
+`portal-text-size`, `portal-contrast`; saved preferences reset once), dev-server globals, test folders,
+the digit font's family name in the build script, the unused former logo files and mark component, and
+the placeholder domain, now `no-email.invalid` (migration `20261201120000_placeholder_email_domain`
+rewrites existing rows). Example database names are `nps_portal` and `nps_portal_test`, and the
+deployment guide's system user, service and folders are `nps-portal`; existing installations keep their
+own names in `.env`. Only the GitHub repository's name is left for the owner to change.

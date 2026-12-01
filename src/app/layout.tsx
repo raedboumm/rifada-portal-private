@@ -12,8 +12,8 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: {
-    default: brand.unitShortName,
-    template: `%s — ${brand.unitShortName}`,
+    default: brand.unitName,
+    template: `%s — ${brand.unitName}`,
   },
   description: "منصة الإشراف الفني على الجمعيات الخيرية والتطوعية المقدمة لخدماتها لقاصدي الحرمين الشريفين.",
   icons: { icon: brand.logo.color.src },

@@ -1,5 +1,5 @@
 // Account creation shared by the seed scripts and (from Phase 2) the admin area.
-// Rifada has no public sign-up, so accounts are written directly in the Better Auth layout:
+// The portal has no public sign-up, so accounts are written directly in the Better Auth layout:
 // a `users` row plus a `credential` account holding the argon2 hash.
 // This module deliberately avoids `server-only` so tsx seed scripts can import it.
 

@@ -1,4 +1,4 @@
-import { ExternalLink } from "lucide-react";
+import { ExternalLink, Mail } from "lucide-react";
 import type { ReactNode } from "react";
 import { Logo, PresidencyLogo } from "@/components/brand/logo";
 import { brand } from "@/config/brand";
@@ -41,8 +41,13 @@ export function SiteFooter() {
           <div>
             <Logo tone="onDark" height={64} />
             <p className="mt-3.5 max-w-xs leading-[1.8]">
-              المنصة الرقمية للوحدة الإشرافية على المنظمات غير الربحية العاملة في خدمة قاصدي الحرمين الشريفين.
+              المنصة الرقمية للإشراف الفني على المنظمات غير الربحية العاملة في خدمة قاصدي الحرمين الشريفين.
             </p>
+            <a href={`mailto:${brand.email}`} className="mt-3 inline-flex items-center gap-1.5 hover:text-band-gold">
+              <Mail aria-hidden="true" className="size-4" />
+              <span className="sr-only">البريد الإلكتروني للوحدة:</span>
+              <span dir="ltr">{brand.email}</span>
+            </a>
           </div>
           {COLUMNS.map((col) => (
             <div key={col.title}>

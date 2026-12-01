@@ -32,7 +32,7 @@ export function SiteHeader({
         <Link href={href} className="flex min-w-0 items-center gap-3.5">
           <Logo height={52} priority />
           {/* With section links (from xl), the name shifts down to sit on their line. */}
-          <span className={`hidden text-[1.0625rem] font-bold leading-snug text-brand-ink lg:block ${middle ? "xl:translate-y-3" : ""}`}>{brand.unitShortName}</span>
+          <span className={`hidden text-[1.0625rem] font-bold leading-snug text-brand-ink lg:block ${middle ? "xl:translate-y-3" : ""}`}>{brand.unitName}</span>
         </Link>
         {middle ? <div className="hidden min-w-0 flex-1 xl:block">{middle}</div> : null}
         <div className="ms-auto flex items-center gap-1.5">{children}</div>

@@ -11,7 +11,7 @@ import { makeRequestWorld, submittedRequest, type RequestWorld } from "../suppor
 // «المسارات» (D-119, D-123): tracks above the programmes, edited by the super admin, read by the
 // unit's staff and counted on the staff dashboards. Associations choose one per request.
 
-const storageRoot = mkdtempSync(join(tmpdir(), "rifada-tracks-"));
+const storageRoot = mkdtempSync(join(tmpdir(), "portal-tracks-"));
 const previousStorage = process.env.STORAGE_DIR;
 beforeAll(() => {
   process.env.STORAGE_DIR = storageRoot;

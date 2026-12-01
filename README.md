@@ -1,4 +1,4 @@
-# الوحدة الإشرافية على المنظمات غير الربحية
+# وحدة إشرافية للإشراف الفني على المنظمات غير الربحية
 
 Technical supervision portal for the supervision unit over non-profit organizations serving
 visitors of the Two Holy Mosques. Associations submit programmes and projects under the
@@ -38,7 +38,7 @@ Prisma 7, Better Auth 1.7, Tailwind CSS 4, Zod 4, Vitest 5. Deployed on bare met
 ## Requirements
 
 - Node.js 24.11 or newer, npm
-- MySQL 8.4 (8.0.13+ works), with two databases: `rifada` and `rifada_test`
+- MySQL 8.4 (8.0.13+ works), with two databases: `nps_portal` and `nps_portal_test`
 
 ## First run
 
@@ -49,8 +49,8 @@ cp .env.example .env
 Create the two databases in MySQL (`utf8mb4`, see [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) step 3):
 
 ```sql
-CREATE DATABASE rifada CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
-CREATE DATABASE rifada_test CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
+CREATE DATABASE nps_portal CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
+CREATE DATABASE nps_portal_test CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
 ```
 
 Fill in every `<placeholder>` in `.env` with your own values: the database user and password

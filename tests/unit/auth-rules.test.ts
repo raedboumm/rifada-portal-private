@@ -32,7 +32,7 @@ describe("password rules", () => {
 
   it("uses a non-deliverable placeholder email when none is given", () => {
     const email = placeholderEmail("Dev.User");
-    expect(email).toBe("dev.user@no-email.rifada.invalid");
+    expect(email).toBe("dev.user@no-email.invalid");
     expect(isPlaceholderEmail(email)).toBe(true);
     expect(isPlaceholderEmail("someone@example.org")).toBe(false);
   });

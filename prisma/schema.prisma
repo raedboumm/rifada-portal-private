@@ -1,4 +1,4 @@
-// Rifada data model. Conventions: cuid ids, UTC timestamps, `archivedAt` soft-delete on
+// Portal data model. Conventions: cuid ids, UTC timestamps, `archivedAt` soft-delete on
 // reference data, `isDemo` on every operational table so demo data can be wiped precisely.
 
 generator client {
@@ -11,7 +11,7 @@ datasource db {
 }
 
 // ---------------------------------------------------------------------------
-// Identity (Better Auth core tables + Rifada fields)
+// Identity (Better Auth core tables + portal fields)
 // ---------------------------------------------------------------------------
 
 enum Role {

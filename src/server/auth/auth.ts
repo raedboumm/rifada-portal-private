@@ -10,9 +10,9 @@ import { emailService } from "@/server/services/email";
 import { PASSWORD_MIN_LENGTH, hashPassword, verifyPassword } from "./password";
 
 export const auth = betterAuth({
-  appName: brand.unitShortName,
+  appName: brand.unitName,
   database: prismaAdapter(db, { provider: "mysql" }),
-  // Profile and account self-service is handled by Rifada's own audited actions.
+  // Profile and account self-service is handled by the portal's own audited actions.
   disabledPaths: [
     "/sign-up/email",
     "/is-username-available",
@@ -35,7 +35,7 @@ export const auth = betterAuth({
     sendResetPassword: async ({ user, url }) => {
       await emailService.send({
         to: user.email,
-        subject: `إعادة تعيين كلمة المرور — ${brand.unitShortName}`,
+        subject: `إعادة تعيين كلمة المرور — ${brand.unitName}`,
         text: `لإعادة تعيين كلمة المرور افتح الرابط التالي خلال ساعة:\n${url}`,
       });
     },

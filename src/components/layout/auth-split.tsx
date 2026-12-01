@@ -14,7 +14,7 @@ import { ThemeToggle } from "./theme-toggle";
 
 const ABOUT = `تقديم برامج الجمعيات ومشروعاتها ضمن برامج ${brand.presidencyName}، ومراجعتها ومتابعتها بإجراءات واضحة وموثّقة.`;
 
-const UNIT_LINES = brand.unitName.split(/ (?=بالحرمين)/);
+const UNIT_LINES = brand.unitName.split(/ (?=على المنظمات)/);
 
 const FEATURES = [
   { icon: Send, title: "تقديم إلكتروني", text: "طلبات البرامج والمشروعات من مكان واحد" },

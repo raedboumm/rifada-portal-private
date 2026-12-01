@@ -1,4 +1,4 @@
-"""Build "Rifada Cairo Tabular Digits": Cairo's Arabic-Indic digits on one equal width.
+"""Build "Cairo Tabular Digits": Cairo's Arabic-Indic digits on one equal width.
 
 Cairo (OFL, no Reserved Font Name) draws the Arabic-Indic digits with proportional widths and has
 no `tnum` feature, so number columns do not align. This script derives a digits-only font from the
@@ -36,19 +36,19 @@ ROOT = Path(__file__).resolve().parents[2]
 SOURCE = ROOT / "public/fonts/cairo/cairo-arabic-wght-normal.woff2"
 OUT_DIR = ROOT / "public/fonts/cairo"
 WEIGHTS = (400, 500, 600, 700)
-FAMILY = "Rifada Cairo Tabular Digits"
+FAMILY = "Cairo Tabular Digits"
 
 DIGITS = [*range(0x0660, 0x066A), *range(0x06F0, 0x06FA)]
 SEPARATORS = [0x066B, 0x066C]
 ZEROS = [0x0660, 0x06F0]
 ZERO_SCALE = 1.9
 # Side bearing kept on each side of the widest digit, in font units.
-SIDE_BEARING = int(os.environ.get("RIFADA_DIGITS_SB", "28"))
+SIDE_BEARING = int(os.environ.get("CAIRO_DIGITS_SB", "28"))
 # Common digit width relative to the tightest width that needs no condensing (widest ink plus two
 # side bearings). Below 1.0 the widest digits are condensed horizontally to fit, which brings the
 # narrow digits (١ and ٠) closer to their neighbours.
-COMPACT = float(os.environ.get("RIFADA_DIGITS_COMPACT", "0.80"))
-OUT_SUFFIX = os.environ.get("RIFADA_DIGITS_SUFFIX", "")
+COMPACT = float(os.environ.get("CAIRO_DIGITS_COMPACT", "0.80"))
+OUT_SUFFIX = os.environ.get("CAIRO_DIGITS_SUFFIX", "")
 
 
 def build(weight: int) -> Path:
@@ -141,7 +141,7 @@ def build(weight: int) -> Path:
         if record.nameID in (1, 4, 16):
             names.setName(FAMILY, record.nameID, record.platformID, record.platEncID, record.langID)
         elif record.nameID == 6:
-            names.setName(f"RifadaCairoTabularDigits-{weight}", 6, record.platformID, record.platEncID, record.langID)
+            names.setName(f"CairoTabularDigits-{weight}", 6, record.platformID, record.platEncID, record.langID)
     font["OS/2"].usWeightClass = weight
 
     out = OUT_DIR / f"cairo-tabular-digits-{weight}{OUT_SUFFIX}.woff2"

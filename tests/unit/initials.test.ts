@@ -17,7 +17,7 @@ describe("initials", () => {
 
   it("gives one letter for a one-word name and ignores diacritics and extra spaces", () => {
     expect(initials("  فَهد  ")).toBe("ف");
-    expect(initials("رفادة", "association")).toBe("ر");
+    expect(initials("وحدة", "association")).toBe("و");
     expect(initials("")).toBe("-");
   });
 });

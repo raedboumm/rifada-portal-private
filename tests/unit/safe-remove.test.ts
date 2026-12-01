@@ -17,9 +17,9 @@ afterEach(() => {
 
 describe("safe-remove (D-091)", () => {
   it("unlinks junctions without touching their targets, then deletes the copy", () => {
-    const outside = tmp("rifada-target-");
+    const outside = tmp("portal-target-");
     writeFileSync(path.join(outside, "keep.txt"), "must survive");
-    const scratch = tmp("rifada-scratch-");
+    const scratch = tmp("portal-scratch-");
     const copy = path.join(scratch, "copy");
     mkdirSync(path.join(copy, ".next", "node_modules"), { recursive: true });
     symlinkSync(outside, path.join(copy, "node_modules"), "junction");
@@ -34,15 +34,15 @@ describe("safe-remove (D-091)", () => {
   });
 
   it("refuses paths outside the scratch folder, the root itself and the project", () => {
-    const scratch = tmp("rifada-scratch-");
-    const other = tmp("rifada-other-");
+    const scratch = tmp("portal-scratch-");
+    const other = tmp("portal-other-");
     expect(() => safeRemove(scratch, other)).toThrow(/not inside/);
     expect(() => safeRemove(scratch, scratch)).toThrow(/not inside/);
     expect(() => safeRemove(path.resolve("."), path.resolve("src"))).toThrow(/overlaps the project/);
   });
 
   it("refuses a real node_modules folder inside the target", () => {
-    const scratch = tmp("rifada-scratch-");
+    const scratch = tmp("portal-scratch-");
     const copy = path.join(scratch, "copy");
     mkdirSync(path.join(copy, "node_modules", "pg"), { recursive: true });
     writeFileSync(path.join(copy, "node_modules", "pg", "package.json"), "{}");

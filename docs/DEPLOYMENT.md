@@ -34,9 +34,9 @@ Create the database with the `utf8mb4` character set (Arabic text needs it) and 
 Use a letters-and-digits password (`openssl rand -hex 24`): characters such as `@ / : #` break the URL.
 
 ```sql
-CREATE DATABASE rifada CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
-CREATE USER 'rifada'@'localhost' IDENTIFIED BY '<password>';
-GRANT ALL PRIVILEGES ON rifada.* TO 'rifada'@'localhost';
+CREATE DATABASE nps_portal CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
+CREATE USER 'nps_portal'@'localhost' IDENTIFIED BY '<password>';
+GRANT ALL PRIVILEGES ON nps_portal.* TO 'nps_portal'@'localhost';
 ```
 
 The tables set their own case-insensitive collation (`utf8mb4_unicode_ci`, from the migrations); searches
@@ -48,7 +48,7 @@ or as a managed service, MySQL connections then need TLS: agree the connection s
 developers before go-live** (do not use `allowPublicKeyRetrieval` over a network).
 
 Optional hardening: create a second account with these privileges for `prisma migrate deploy` only,
-and give the app's account just `SELECT, INSERT, UPDATE, DELETE ON rifada.*`; the app runs no schema
+and give the app's account just `SELECT, INSERT, UPDATE, DELETE ON nps_portal.*`; the app runs no schema
 changes itself.
 
 ## 4. Environment variables
@@ -59,11 +59,11 @@ or from `.env.example`.**
 
 | Variable | Value |
 |---|---|
-| `DATABASE_URL` | `mysql://rifada:<password>@127.0.0.1:3306/rifada?allowPublicKeyRetrieval=true`. **Keep `?allowPublicKeyRetrieval=true`:** MySQL 8's default password method needs it for the app's first login after every MySQL restart (without it the app fails with `RSA public key is not available client side`). It is safe on `127.0.0.1` only; see step 3 for a database on another host. |
+| `DATABASE_URL` | `mysql://nps_portal:<password>@127.0.0.1:3306/nps_portal?allowPublicKeyRetrieval=true`. **Keep `?allowPublicKeyRetrieval=true`:** MySQL 8's default password method needs it for the app's first login after every MySQL restart (without it the app fails with `RSA public key is not available client side`). It is safe on `127.0.0.1` only; see step 3 for a database on another host. |
 | `BETTER_AUTH_SECRET` | A long random string: `openssl rand -base64 48` |
 | `BETTER_AUTH_URL` | The public URL, **must start with `https://`** (for example `https://portal.example.gov.sa`). Session cookies are marked `Secure` only when this is https. |
 | `SEAL_PRIVATE_KEY` | Ed25519 key for electronic seals, written into `.env` by step 5 (first install only; never printed on screen). **Back it up safely.** Losing or replacing it makes every sealed document fail verification. |
-| `STORAGE_DIR` | An absolute path, for example `/var/lib/rifada/storage` |
+| `STORAGE_DIR` | An absolute path, for example `/var/lib/nps-portal/storage` |
 | `NODE_ENV` | Not in `.env`: the systemd unit below sets `production`. |
 | `TRUSTED_PROXY_HOPS` | `0`. The tested and supported setup is Caddy facing the internet directly. **If a load balancer or CDN must sit in front of Caddy, talk to the developers first:** the login rate limits and the audit log need extra configuration then. |
 | `SEED_ADMIN_USERNAME`, `SEED_ADMIN_PASSWORD`, `SEED_ADMIN_NAME` | Only needed once, for the first seed (step 6). Remove them from the server's `.env` afterwards. |
@@ -72,20 +72,20 @@ Do **not** set `DEV_USERS_PASSWORD` or `TEST_DATABASE_URL` in production.
 
 ## 5. Install and build
 
-As the app user (for example `rifada`), from a fresh clone of `main`:
+As the app user (for example `nps-portal`), from a fresh clone of `main`:
 
 ```bash
-sudo useradd --system --create-home --shell /usr/sbin/nologin rifada
-sudo install -d -o rifada -g rifada -m 750 /opt/rifada
-sudo install -d -o rifada -g rifada -m 700 /var/lib/rifada /var/lib/rifada/storage
-sudo -u rifada git clone <repo-url> /opt/rifada/app
-cd /opt/rifada/app
-sudo -u rifada install -m 600 /dev/null .env
-sudo -u rifada nano .env                  # fill in step 4's variables (leave SEAL_PRIVATE_KEY out)
-sudo -u rifada npm ci                     # also generates the Prisma client
-sudo -u rifada sh -c 'npm run -s seal:keygen >> .env'   # first install only: adds SEAL_PRIVATE_KEY
-sudo -u rifada npx prisma migrate deploy  # creates or updates the tables
-sudo -u rifada npm run build
+sudo useradd --system --create-home --shell /usr/sbin/nologin nps-portal
+sudo install -d -o nps-portal -g nps-portal -m 750 /opt/nps-portal
+sudo install -d -o nps-portal -g nps-portal -m 700 /var/lib/nps-portal /var/lib/nps-portal/storage
+sudo -u nps-portal git clone <repo-url> /opt/nps-portal/app
+cd /opt/nps-portal/app
+sudo -u nps-portal install -m 600 /dev/null .env
+sudo -u nps-portal nano .env                  # fill in step 4's variables (leave SEAL_PRIVATE_KEY out)
+sudo -u nps-portal npm ci                     # also generates the Prisma client
+sudo -u nps-portal sh -c 'npm run -s seal:keygen >> .env'   # first install only: adds SEAL_PRIVATE_KEY
+sudo -u nps-portal npx prisma migrate deploy  # creates or updates the tables
+sudo -u nps-portal npm run build
 ```
 
 ## 6. First start only: reference data and the first super admin
@@ -93,7 +93,7 @@ sudo -u rifada npm run build
 Run the baseline seed **once**, against the production database:
 
 ```bash
-sudo -u rifada npm run db:seed
+sudo -u nps-portal npm run db:seed
 ```
 
 This loads the taxonomy, statuses and attachment types, and creates the first super admin from
@@ -102,13 +102,13 @@ from the server's `.env`.
 
 **Never run these on the production server:** `db:seed:dev-users`, `db:seed:dev-templates`,
 `db:seed:showcase`, `db:seed:rich-demo`, `prisma/seed/demo-data.ts` (demo data; their production guard
-only works when `NODE_ENV=production` is set in the shell, which `sudo -u rifada` does not do) and
+only works when `NODE_ENV=production` is set in the shell, which `sudo -u nps-portal` does not do) and
 **`db:reset`, which drops the whole database** and has no production guard of its own.
 (`db:seed:descriptions` only fills empty programme descriptions and is safe.)
 
 ## 7. Run as a service (systemd)
 
-`/etc/systemd/system/rifada.service`:
+`/etc/systemd/system/nps-portal.service`:
 
 ```ini
 [Unit]
@@ -116,8 +116,8 @@ Description=Supervision portal
 After=network.target mysql.service
 
 [Service]
-User=rifada
-WorkingDirectory=/opt/rifada/app
+User=nps-portal
+WorkingDirectory=/opt/nps-portal/app
 Environment=NODE_ENV=production
 ExecStart=/usr/bin/node node_modules/next/dist/bin/next start -H 127.0.0.1 -p 3000
 Restart=on-failure
@@ -126,7 +126,7 @@ NoNewPrivileges=true
 PrivateTmp=true
 ProtectHome=true
 ProtectSystem=strict
-ReadWritePaths=/var/lib/rifada/storage -/opt/rifada/app/.next/cache
+ReadWritePaths=/var/lib/nps-portal/storage -/opt/nps-portal/app/.next/cache
 ProtectKernelTunables=true
 ProtectKernelModules=true
 ProtectControlGroups=true
@@ -138,8 +138,8 @@ WantedBy=multi-user.target
 ```
 
 ```bash
-sudo systemctl daemon-reload && sudo systemctl enable --now rifada
-journalctl -u rifada -f    # logs
+sudo systemctl daemon-reload && sudo systemctl enable --now nps-portal
+journalctl -u nps-portal -f    # logs
 ```
 
 The running app can write only to `STORAGE_DIR` and Next's cache; its code, `.env` and the rest of the
@@ -173,10 +173,10 @@ to the server.
 ### Check the deployment
 
 ```bash
-systemctl is-active mysql caddy rifada        # three times «active»
+systemctl is-active mysql caddy nps-portal        # three times «active»
 ss -ltnp | grep -E ':3000|:3306'              # 127.0.0.1 only, for both
 curl -sI https://portal.example.gov.sa/login | head -1   # HTTP/2 200
-journalctl -u rifada --since -10min | grep -iE 'error|⨯'  # nothing
+journalctl -u nps-portal --since -10min | grep -iE 'error|⨯'  # nothing
 ```
 
 Then sign in as the first super admin, choose the new password, and open «المستخدمون».
@@ -186,12 +186,12 @@ Then sign in as the first super admin, choose the new password, and open «ال�
 Back up the database first, then:
 
 ```bash
-cd /opt/rifada/app
-sudo -u rifada git pull
-sudo -u rifada npm ci
-sudo -u rifada npx prisma migrate deploy
-sudo -u rifada npm run build
-sudo systemctl restart rifada
+cd /opt/nps-portal/app
+sudo -u nps-portal git pull
+sudo -u nps-portal npm ci
+sudo -u nps-portal npx prisma migrate deploy
+sudo -u nps-portal npm run build
+sudo systemctl restart nps-portal
 ```
 
 ## 10. Backups
@@ -200,8 +200,8 @@ Back up all three together, on a schedule, and test a restore:
 1. The MySQL database, into a folder only root can read (the dump holds personal data and password
    hashes; encrypt any copy that leaves the server):
    ```bash
-   sudo install -d -m 700 /var/backups/rifada
-   sudo sh -c 'umask 077; mysqldump --single-transaction --routines rifada | gzip > /var/backups/rifada/db-$(date +%F).sql.gz'
+   sudo install -d -m 700 /var/backups/nps-portal
+   sudo sh -c 'umask 077; mysqldump --single-transaction --routines nps_portal | gzip > /var/backups/nps-portal/db-$(date +%F).sql.gz'
    ```
 2. The `STORAGE_DIR` folder (the database only holds keys pointing into it), with the same care.
 3. The production `.env`, above all `SEAL_PRIVATE_KEY` and `BETTER_AUTH_SECRET`. Keep it in a
@@ -210,9 +210,9 @@ Back up all three together, on a schedule, and test a restore:
 ## 11. Operations
 
 - **Health check:** `GET /` returns 200 when the app is up.
-- **Logs:** `journalctl -u rifada`.
+- **Logs:** `journalctl -u nps-portal`.
 - **Locked-out user:** a super admin can reset passwords from the admin screens. As a last resort,
-  run `sudo -u rifada npm run user:reset-password -- <username>` in the app folder. It prints a
+  run `sudo -u nps-portal npm run user:reset-password -- <username>` in the app folder. It prints a
   one-time temporary password and ends that user's sessions. Do not run it where the terminal
   output is recorded.
 

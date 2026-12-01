@@ -3,7 +3,7 @@
 > This is the original master brief given at the start of the project. Changes approved since then
 > are recorded in docs/ROADMAP.md (approved plan changes) and docs/DECISIONS.md (technical decisions).
 
-# MASTER BRIEF: "Rifada" (رفادة) — Technical Supervision Portal for Charities, Saudi Presidency of Religious Affairs at the Grand Mosque and the Prophet's Mosque
+# MASTER BRIEF: Technical Supervision Portal for Charities, Saudi Presidency of Religious Affairs at the Grand Mosque and the Prophet's Mosque
 
 You are building a real, production-quality full-stack MVP for a Saudi government entity. Treat this as a premium government product, not a demo or a template. Work in PLAN MODE first: read everything, ask me the architecture questions listed in section 12, then propose a phased plan. Do not write code until I approve the plan.
 
@@ -23,7 +23,7 @@ Primary audience of the first release: supervisors and the dev team, plus associ
 - initiative.pdf (private) — the initiative document (purpose, scope, 4-phase method, deliverables). NOTE: its text layer is broken (Arabic comes out reversed/garbled). Render pages to images and read them visually.
 - strategy-outline.pdf (private) — strategy outline: vision, mission, 7 values, 7 strategic objectives, and the 7 programs with their objectives and initiatives (مبادرات). Each initiative table has a matrix linking it to the 7 strategic objectives (checkmark columns 1 to 7).
 - programs-overview.pdf (private) — a poster/overview of the programs.
-- rifada-portal-draft.html (private) — a rough draft from a colleague. Use it ONLY for information architecture ideas (home, programs, guides/documents, login). Do NOT copy its visual style, its fake numbers, its role-picker, or its "five tracks" (these are replaced by the 7 programs below).
+- the early HTML draft portal (private) — a rough draft from a colleague. Use it ONLY for information architecture ideas (home, programs, guides/documents, login). Do NOT copy its visual style, its fake numbers, its role-picker, or its "five tracks" (these are replaced by the 7 programs below).
 - brand logos (private originals; the app's copies are in public/brand/) — logos. a white version (for dark surfaces), a colour version (for light surfaces) and a white @4x version. Source resolution is low; load the logo from ONE config location so a high-res/SVG can be swapped in later with zero code changes. Never recolor, redraw or alter the logo. In dark mode use the white version.
 
 ## 3. Product scope (MVP, locked)

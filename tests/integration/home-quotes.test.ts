@@ -26,7 +26,7 @@ import { FIXTURES } from "../support/files";
 // The public loader opts into dynamic rendering with connection(), which needs a request scope.
 vi.mock("next/server", async (original) => ({ ...(await original<typeof import("next/server")>()), connection: async () => undefined }));
 
-const storageRoot = mkdtempSync(join(tmpdir(), "rifada-quotes-test-"));
+const storageRoot = mkdtempSync(join(tmpdir(), "portal-quotes-test-"));
 const previousStorage = process.env.STORAGE_DIR;
 beforeAll(() => {
   process.env.STORAGE_DIR = storageRoot;

@@ -15,7 +15,7 @@ import { FIXTURES } from "../support/files";
 
 // «ملف الجمعية» (D-101): the officer reads and updates only their own association.
 
-const storageRoot = mkdtempSync(join(tmpdir(), "rifada-profile-test-"));
+const storageRoot = mkdtempSync(join(tmpdir(), "portal-profile-test-"));
 const previousStorage = process.env.STORAGE_DIR;
 beforeAll(() => {
   process.env.STORAGE_DIR = storageRoot;

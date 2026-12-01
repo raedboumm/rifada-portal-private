@@ -44,18 +44,18 @@ function createClient() {
 
 // Reuse one client across hot reloads in development, unless `prisma generate` has replaced the
 // class: an old client rejects fields of the new schema until the server restarts (D-135).
-const globalForDb = globalThis as unknown as { rifadaDb?: ReturnType<typeof createClient>; rifadaDbClass?: unknown };
+const globalForDb = globalThis as unknown as { portalDb?: ReturnType<typeof createClient>; portalDbClass?: unknown };
 
-if (globalForDb.rifadaDb && globalForDb.rifadaDbClass !== PrismaClient) {
-  void globalForDb.rifadaDb.$disconnect();
-  globalForDb.rifadaDb = undefined;
+if (globalForDb.portalDb && globalForDb.portalDbClass !== PrismaClient) {
+  void globalForDb.portalDb.$disconnect();
+  globalForDb.portalDb = undefined;
 }
 
-export const db = globalForDb.rifadaDb ?? createClient();
+export const db = globalForDb.portalDb ?? createClient();
 
 if (process.env.NODE_ENV !== "production") {
-  globalForDb.rifadaDb = db;
-  globalForDb.rifadaDbClass = PrismaClient;
+  globalForDb.portalDb = db;
+  globalForDb.portalDbClass = PrismaClient;
 }
 
 export type Db = typeof db;

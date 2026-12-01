@@ -15,7 +15,7 @@ import { decideThroughManager, evaluationInput, makeRequestWorld, submittedReque
 // Owner's review of 2026-11-03 (D-130): «جديد» on rows, notifications settled by acting,
 // «بعد التعديل» for resubmitted requests, and searching a reference as shown on screen.
 
-const storageRoot = mkdtempSync(join(tmpdir(), "rifada-owner-review-"));
+const storageRoot = mkdtempSync(join(tmpdir(), "portal-owner-review-"));
 const previousStorage = process.env.STORAGE_DIR;
 beforeAll(() => {
   process.env.STORAGE_DIR = storageRoot;

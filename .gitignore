@@ -32,7 +32,7 @@ npm-debug.log*
 docs/*.pdf
 *.pdf
 docs/screenshots/
-docs/rifada-portal-draft.html
+docs/*-draft.html
 docs/design-lab.md
 docs/brand/
 src/app/dev/

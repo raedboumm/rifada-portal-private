@@ -16,7 +16,7 @@ function AccessIcon() {
   );
 }
 
-export const CONTRAST_STORAGE_KEY = "rifada-contrast";
+export const CONTRAST_STORAGE_KEY = "portal-contrast";
 
 /** Runs before first paint (root layout), so high contrast never flashes off. */
 export const contrastInitScript = `try{if(localStorage.getItem("${CONTRAST_STORAGE_KEY}")==="high")document.documentElement.dataset.contrast="high"}catch(e){}`;

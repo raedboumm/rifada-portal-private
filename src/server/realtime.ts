@@ -9,8 +9,8 @@ import { EventEmitter } from "node:events";
 export type SignalKind = "new" | "read";
 
 // One bus per process, kept across hot reloads in development.
-const g = globalThis as unknown as { rifadaRealtime?: EventEmitter };
-const bus = (g.rifadaRealtime ??= new EventEmitter().setMaxListeners(0));
+const g = globalThis as unknown as { portalRealtime?: EventEmitter };
+const bus = (g.portalRealtime ??= new EventEmitter().setMaxListeners(0));
 
 /** Subscribes to one user's signals; returns the unsubscribe function. */
 export function subscribeUser(userId: string, onSignal: (kind: SignalKind) => void): () => void {

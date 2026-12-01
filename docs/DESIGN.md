@@ -1,7 +1,7 @@
 # Design system
 
-The approved visual design is the **design handoff v2** (`design_handoff_rifada_platform`,
-private material, see docs/ONBOARDING.md), aligned with prh.gov.sa: official greens, gold, cool
+The approved visual design is the **design handoff v2** (private
+material, see docs/ONBOARDING.md), aligned with prh.gov.sa: official greens, gold, cool
 neutrals, the gov.sa banner and a white header carrying the logo and the unit's name (D-133). It replaced
 direction C (Heritage panel) on 2026-10-25 at the owner's request (D-092). Every screen, including
 those built in later phases, follows this document.
@@ -37,7 +37,7 @@ figures, icons, navigation, logos and timeline).
   so the PDF renderer (Phase 6, Playwright) loads the same files through the same pages.
 - **Digits:** Arabic-Indic (٠١٢٣٤٥٦٧٨٩) everywhere, through `formatNumber` / `toArabicDigits` /
   `<RefNumber>`. Cairo's own Arabic-Indic digits are proportional and the font has no `tnum`
-  feature, so a derived digits-only face, "Rifada Cairo Tabular Digits"
+  feature, so a derived digits-only face, "Cairo Tabular Digits"
   (`scripts/fonts/build_tabular_digits.py`), puts every digit on one equal, deliberately tight width
   and is stacked before Cairo (approved by the owner). Its ٠ is a filled round dot, the conventional
   Arabic zero; a redrawn zero (hollow or filled lozenge) was reviewed and declined (D-095).
@@ -172,7 +172,7 @@ signed-in pages the white header and the green bar **stick to the top together**
 1. **Gov banner** (`<GovBar>`, 38px): Saudi flag, «موقع حكومي رسمي تابع لحكومة المملكة العربية
    السعودية», the «كيف تتحقق» toggle opening the gov.sa and HTTPS explanations, and today's Hijri date.
 2. **Header** (`<SiteHeader>`, white, sticky, 88px; 72px below sm): the platform's identity leads
-   at the start (the Presidency's logo 52px and «الوحدة الإشرافية على المنظمات غير الربحية», text from lg; D-133); theme
+   at the start (the Presidency's logo 52px and the unit's name «وحدة إشرافية للإشراف الفني على المنظمات غير الربحية», text from lg; D-133, D-158); theme
    toggle, the user chip (rounded-square initial, name, role or association) and sign out follow
    at the end. The Presidency's logo is no longer in the header (owner's request, 2026-10-28,
    replacing D-095): its white version sits in the public footer under «الرئاسة». Below lg the drawer button sits at the start. The login and public pages use
@@ -246,7 +246,7 @@ signed-in pages the white header and the green bar **stick to the top together**
 
 - Gov banner and the header with both logos (theme toggle only), then a grid: the green hero panel
   over the al-Masjid al-Haram photograph (20px radius, pattern, large arch outline, the motto beside the logo, «منصة حكومية موثّقة» tag, white logo, the headline
-  «الوحدة الإشرافية على المنظمات غير الربحية بالحرمين الشريفين», a lead, and three feature tiles:
+  «وحدة إشرافية للإشراف الفني على المنظمات غير الربحية» on two lines, a lead, and three feature tiles:
   تقديم إلكتروني، متابعة فورية، دخول آمن) and the white form card (470px, a green-to-gold top rule), with the registration card «جمعية جديدة؟
   سجّلوا جمعيتكم في المنصة» and the tracking link under it (login page only, through `after`).
 - Form order: username, password, forgot-password link, the dark primary login button, then the

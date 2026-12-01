@@ -35,7 +35,7 @@ let ctx: Awaited<ReturnType<typeof makeRoleActors>>;
 let admin: Actor;
 let seq = 0;
 
-const storageRoot = mkdtempSync(join(tmpdir(), "rifada-registration-"));
+const storageRoot = mkdtempSync(join(tmpdir(), "portal-registration-"));
 const previousStorage = process.env.STORAGE_DIR;
 beforeAll(() => {
   process.env.STORAGE_DIR = storageRoot;

@@ -22,7 +22,7 @@ vi.mock("next/cache", () => ({ revalidatePath: vi.fn(), refresh: vi.fn() }));
 const a = await import("@/server/actions/requests");
 const { FORBIDDEN_MESSAGE } = await import("@/server/actions/admin/state");
 
-const storageRoot = mkdtempSync(join(tmpdir(), "rifada-requests-actions-"));
+const storageRoot = mkdtempSync(join(tmpdir(), "portal-requests-actions-"));
 const previousStorage = process.env.STORAGE_DIR;
 beforeAll(() => {
   process.env.STORAGE_DIR = storageRoot;

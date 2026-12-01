@@ -17,7 +17,7 @@ import { db, resetDatabase } from "../support/db";
 import { FIXTURES } from "../support/files";
 import { attachPlan, decideThroughManager, evaluateAndApprove, evaluationInput, managerSignature, makeRequestWorld, MIME, newDraft, stageFor, submittedRequest, validDraft, type RequestWorld } from "../support/requests";
 
-const storageRoot = mkdtempSync(join(tmpdir(), "rifada-requests-test-"));
+const storageRoot = mkdtempSync(join(tmpdir(), "portal-requests-test-"));
 const previousStorage = process.env.STORAGE_DIR;
 beforeAll(() => {
   process.env.STORAGE_DIR = storageRoot;

@@ -14,7 +14,7 @@ describe("verification codes", () => {
     const code = newVerifyCode();
     expect(code).toMatch(/^[0-9A-HJKMNP-TV-Z]{4}-[0-9A-HJKMNP-TV-Z]{4}-[0-9A-HJKMNP-TV-Z]{4}$/);
     expect(normalizeVerifyCode(code.toLowerCase().replace(/-/g, " "))).toBe(code);
-    expect(normalizeVerifyCode(`https://rifada.example/verify/${code}?x=1`)).toBe(code);
+    expect(normalizeVerifyCode(`https://portal.example/verify/${code}?x=1`)).toBe(code);
     // Letters that are easily misread map to their digits.
     expect(normalizeVerifyCode("O0IL-ABCD-EFGH")).toBe("0011-ABCD-EFGH");
   });

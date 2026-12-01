@@ -29,7 +29,7 @@ import { FIXTURES } from "../support/files";
 import { makeTaxonomy } from "../support/taxonomy";
 
 // Uploaded files go to a fresh OS temp folder for this run, never into the repository.
-const storageRoot = mkdtempSync(join(tmpdir(), "rifada-templates-test-"));
+const storageRoot = mkdtempSync(join(tmpdir(), "portal-templates-test-"));
 const previousStorage = process.env.STORAGE_DIR;
 beforeAll(() => {
   process.env.STORAGE_DIR = storageRoot;

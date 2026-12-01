@@ -13,7 +13,7 @@ import { db, resetDatabase } from "../support/db";
 import { FIXTURES } from "../support/files";
 import { addVersion, attachPlan, evaluateAndApprove, makeRequestWorld, MIME, newDraft, stageFor, submittedRequest, validDraft, type RequestWorld } from "../support/requests";
 
-const storageRoot = mkdtempSync(join(tmpdir(), "rifada-requests-access-"));
+const storageRoot = mkdtempSync(join(tmpdir(), "portal-requests-access-"));
 const previousStorage = process.env.STORAGE_DIR;
 beforeAll(() => {
   process.env.STORAGE_DIR = storageRoot;

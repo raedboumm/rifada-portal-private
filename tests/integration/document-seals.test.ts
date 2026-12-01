@@ -12,7 +12,7 @@ import { evaluateAndApprove, evaluationInput, makeRequestWorld, managerSignature
 
 // Electronic seals and document verification (D-122).
 
-const storageRoot = mkdtempSync(join(tmpdir(), "rifada-document-seals-"));
+const storageRoot = mkdtempSync(join(tmpdir(), "portal-document-seals-"));
 const previousStorage = process.env.STORAGE_DIR;
 beforeAll(() => {
   process.env.STORAGE_DIR = storageRoot;

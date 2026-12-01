@@ -7,7 +7,7 @@ import { cn } from "@/lib/cn";
 // the root font size scales everything: normal 100% (every area's default), large 112.5%, larger
 // 125% (globals.css). The choice is kept on the device.
 
-export const TEXT_SIZE_STORAGE_KEY = "rifada-text-size";
+export const TEXT_SIZE_STORAGE_KEY = "portal-text-size";
 
 export const TEXT_SIZES = ["normal", "large", "xlarge"] as const;
 export type TextSize = (typeof TEXT_SIZES)[number];

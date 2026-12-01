@@ -13,7 +13,7 @@ import { TEST_PASSWORD } from "../support/admin";
 import { db, resetDatabase } from "../support/db";
 import { addVersion, attachPlan, decideThroughManager, makeRequestWorld, newDraft, submittedRequest, type RequestWorld } from "../support/requests";
 
-const storageRoot = mkdtempSync(join(tmpdir(), "rifada-requests-audit-"));
+const storageRoot = mkdtempSync(join(tmpdir(), "portal-requests-audit-"));
 const previousStorage = process.env.STORAGE_DIR;
 beforeAll(() => {
   process.env.STORAGE_DIR = storageRoot;

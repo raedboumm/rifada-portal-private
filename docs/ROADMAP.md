@@ -1,6 +1,6 @@
 # Roadmap
 
-The approved build plan for Rifada. This file and `docs/DECISIONS.md` take precedence over
+The approved build plan for the supervision portal. This file and `docs/DECISIONS.md` take precedence over
 `docs/BRIEF.md` (the original brief) wherever they differ.
 
 **Rules for every session:** work only in the phase that is currently approved, stop at the end of

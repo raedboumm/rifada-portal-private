@@ -1,6 +1,6 @@
 # Architecture
 
-Rifada is one Next.js application (App Router) backed by MySQL. Everything that touches data
+The portal is one Next.js application (App Router) backed by MySQL. Everything that touches data
 runs on the server: pages are React Server Components, mutations are server actions or route
 handlers, and every read and write is authorised on the server. Decisions behind each part are in
 [DECISIONS.md](DECISIONS.md); the permission matrix is in [PERMISSIONS.md](PERMISSIONS.md).
@@ -14,7 +14,7 @@ flowchart LR
   manager["Unit manager<br/>مدير الوحدة"]
   admin["Super admin<br/>مدير النظام"]
 
-  subgraph app["Rifada (Next.js 16)"]
+  subgraph app["Portal (Next.js 16)"]
     proxy["src/proxy.ts<br/>session + role area"]
     pages["Pages (RSC)<br/>src/app/(app)/&lt;area&gt;"]
     actions["Server actions<br/>src/server/actions"]

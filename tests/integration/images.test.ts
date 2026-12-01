@@ -12,7 +12,7 @@ import { db, resetDatabase } from "../support/db";
 import { FIXTURES } from "../support/files";
 
 // Uploaded files go to a fresh OS temp folder for this run, never into the repository.
-const storageRoot = mkdtempSync(join(tmpdir(), "rifada-images-test-"));
+const storageRoot = mkdtempSync(join(tmpdir(), "portal-images-test-"));
 const previousStorage = process.env.STORAGE_DIR;
 beforeAll(() => {
   process.env.STORAGE_DIR = storageRoot;

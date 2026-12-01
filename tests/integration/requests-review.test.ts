@@ -14,7 +14,7 @@ import { attachPlan, decideThroughManager, evaluationInput, makeRequestWorld, ma
 // The two-step review (D-116): the supervisor's signed evaluation, the unit manager's final
 // decision, and programme/initiative changes, all invisible to the association.
 
-const storageRoot = mkdtempSync(join(tmpdir(), "rifada-requests-review-"));
+const storageRoot = mkdtempSync(join(tmpdir(), "portal-requests-review-"));
 const previousStorage = process.env.STORAGE_DIR;
 beforeAll(() => {
   process.env.STORAGE_DIR = storageRoot;

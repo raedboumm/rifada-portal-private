@@ -1,10 +1,11 @@
 // The only place the platform's identity and logo assets are referenced. The platform is known by
-// the unit's name and carries the Presidency's logo (D-133).
+// the unit's name and carries the Presidency's logo (D-133, D-158).
 
 export const brand = {
-  unitName: "الوحدة الإشرافية على المنظمات غير الربحية بالحرمين الشريفين",
-  /** The platform's name: header, page titles and emails. */
-  unitShortName: "الوحدة الإشرافية على المنظمات غير الربحية",
+  /** The unit's official name, which is also the platform's name: header, page titles, emails, documents. */
+  unitName: "وحدة إشرافية للإشراف الفني على المنظمات غير الربحية",
+  /** The unit's contact address, shown on the public pages. */
+  email: "nps@prh.gov.sa",
   presidencyName: "رئاسة الشؤون الدينية بالمسجد الحرام والمسجد النبوي",
   logo: {
     /** For light surfaces. */

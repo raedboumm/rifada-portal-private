@@ -1,7 +1,7 @@
 import localFont from "next/font/local";
 
 // Cairo for everything (DESIGN.md: Typography). Three faces are stacked in this order in --font-sans:
-//  1. Rifada Cairo Tabular Digits: Arabic-Indic digits on one equal width, derived from Cairo by
+//  1. Cairo Tabular Digits: Arabic-Indic digits on one equal width, derived from Cairo by
 //     scripts/fonts/build_tabular_digits.py (Cairo's own digits are proportional; see DECISIONS.md).
 //  2. Cairo, Arabic subset (variable weight).
 //  3. Cairo, Latin subset (variable weight).

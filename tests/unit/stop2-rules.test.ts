@@ -121,7 +121,7 @@ describe("file names and types", () => {
 });
 
 describe("local storage keys", () => {
-  const root = mkdtempSync(join(tmpdir(), "rifada-storage-unit-"));
+  const root = mkdtempSync(join(tmpdir(), "portal-storage-unit-"));
   const storage = new LocalDiskStorage(root);
   afterAll(() => rmSync(root, { recursive: true, force: true }));
 

@@ -3,7 +3,7 @@
 import { Moon, Sun } from "lucide-react";
 import { cn } from "@/lib/cn";
 
-export const THEME_STORAGE_KEY = "rifada-theme";
+export const THEME_STORAGE_KEY = "portal-theme";
 
 /**
  * Runs before first paint (see ThemeScript in the root layout) so the stored theme is applied

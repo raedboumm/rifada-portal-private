@@ -49,7 +49,7 @@ The following are deliberately **not** in this repository (see `.gitignore`):
 - the colleague's early HTML draft that was used for information architecture ideas only;
 - the design-lab route and its notes (three visual directions compared before the design step);
 - review screenshots for each phase;
-- the design handoff (`design_handoff_rifada_platform`, the approved prototype behind docs/DESIGN.md);
+- the design handoff (the approved prototype behind docs/DESIGN.md);
 - the official vector logos. The repository ships raster logos in `public/brand/` (committed at the
   owner's request, D-092); replace them through `src/config/brand.ts` when the vectors arrive.
 

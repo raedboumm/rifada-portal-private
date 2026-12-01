@@ -7,7 +7,7 @@ Arabic terms used in the interface, the code and the documents, with their Engli
 | Arabic | English | Notes |
 |---|---|---|
 | رئاسة الشؤون الدينية بالمسجد الحرام والمسجد النبوي | Presidency of Religious Affairs at the Grand Mosque and the Prophet's Mosque | The supervising authority. |
-| الوحدة الإشرافية على المنظمات غير الربحية بالحرمين الشريفين | Supervision unit over non-profit organisations at the Two Holy Mosques | The unit that uses the portal. Its short form, without «بالحرمين الشريفين», is the platform's name (D-133). |
+| وحدة إشرافية للإشراف الفني على المنظمات غير الربحية | Supervisory unit for technical supervision over non-profit organisations | The unit that uses the portal; its official name is also the platform's name (D-158). In running text it is «الوحدة الإشرافية». |
 | الحرمان الشريفان | The Two Holy Mosques | |
 | جمعية | Association | A registered non-profit organisation. |
 | مدير النظام | Super admin | `SUPER_ADMIN`: administers the system; reads requests read-only. |
