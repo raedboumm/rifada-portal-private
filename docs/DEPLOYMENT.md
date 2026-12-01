@@ -12,7 +12,7 @@ not finished yet.
 | Part | Notes |
 |---|---|
 | App | This repository, built on the server with Node.js and run with `npm run start` (Next.js, port 3000) under systemd as an unprivileged user. |
-| MySQL 8.4 LTS | Any self-hosted or managed instance. MySQL 8.0.13+ works; MariaDB is not tested. |
+| MySQL 8.4 LTS or 8.0 | Any self-hosted or managed instance. Tested with MySQL 8.4 and with 8.0 (what `apt install mysql-server` gives on Ubuntu 24.04). MariaDB is not tested. |
 | File storage | One persistent folder at `STORAGE_DIR`. It holds every uploaded attachment, template and image. **It must be writable by the app's user.** |
 | Reverse proxy | Caddy (or similar) terminating TLS and forwarding to `127.0.0.1:3000`. |
 
@@ -24,9 +24,9 @@ you scale out.
 
 - Linux (Ubuntu 24.04 LTS or similar), x86-64 or arm64.
 - **Node.js 24.11 or newer** (from nodejs.org or NodeSource; `node -v` to check) with npm.
-- **MySQL 8.4** server, or network access to one.
+- **MySQL 8.4 or 8.0** server (`sudo apt install mysql-server` on Ubuntu 24.04 is fine), or network access to one.
 - **Caddy** for TLS.
-- `git` to fetch the code.
+- `git` to fetch the code. The repository is private: give the server a read-only deploy key (or token) for it.
 
 ## 3. Database
 
@@ -53,7 +53,7 @@ or from `.env.example`.**
 | `DATABASE_URL` | `mysql://rifada:<password>@127.0.0.1:3306/rifada?allowPublicKeyRetrieval=true`. **Keep `?allowPublicKeyRetrieval=true`:** MySQL 8's default password method needs it for the app's first login after every MySQL restart (without it the app fails with `RSA public key is not available client side`). It is safe on `127.0.0.1`; for a database on another host, keep it on a private network. |
 | `BETTER_AUTH_SECRET` | A long random string: `openssl rand -base64 48` |
 | `BETTER_AUTH_URL` | The public URL, **must start with `https://`** (for example `https://portal.example.gov.sa`). Session cookies are marked `Secure` only when this is https. |
-| `SEAL_PRIVATE_KEY` | Ed25519 key for electronic seals: `npm run seal:keygen` (run it on a trusted machine and paste the output). **Back it up safely.** Losing or replacing it makes every sealed document fail verification. |
+| `SEAL_PRIVATE_KEY` | Ed25519 key for electronic seals: after `npm ci` (step 5), run `sudo -u rifada npm run -s seal:keygen` and paste the key it prints into `.env`. **Back it up safely.** Losing or replacing it makes every sealed document fail verification. |
 | `STORAGE_DIR` | An absolute path, for example `/var/lib/rifada/storage` |
 | `NODE_ENV` | `production` (set in the systemd unit below) |
 | `TRUSTED_PROXY_HOPS` | `0` with one Caddy in front. Add 1 for each extra proxy or load balancer in front of Caddy. |
@@ -72,6 +72,7 @@ sudo -u rifada git clone <repo-url> /opt/rifada/app
 cd /opt/rifada/app
 # write .env here (step 4)
 sudo -u rifada npm ci                     # also generates the Prisma client
+sudo -u rifada npm run -s seal:keygen     # paste the key into .env as SEAL_PRIVATE_KEY (first install only)
 sudo -u rifada npx prisma migrate deploy  # creates or updates the tables
 sudo -u rifada npm run build
 ```
@@ -145,7 +146,19 @@ portal.example.gov.sa {
 ```
 
 The app already sends HSTS, `X-Frame-Options`, `nosniff` and `Referrer-Policy` headers. Open only
-ports 80 and 443 in the firewall.
+ports 80 and 443 in the firewall; Caddy obtains the TLS certificate itself once the domain's DNS points
+to the server.
+
+### Check the deployment
+
+```bash
+systemctl is-active mysql caddy rifada        # three times «active»
+ss -ltnp | grep 3000                          # 127.0.0.1:3000 only
+curl -sI https://portal.example.gov.sa/login | head -1   # HTTP/2 200
+journalctl -u rifada --since -10min | grep -iE 'error|⨯'  # nothing
+```
+
+Then sign in as the first super admin, choose the new password, and open «المستخدمون».
 
 ## 9. Updates
 
